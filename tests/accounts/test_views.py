@@ -149,4 +149,3 @@ class AuthApiTests(TestCase):
         self.assertTrue(Token.objects.filter(key=token.key).exists())
         me = self.client.get("/api/v1/auth/me/")
         self.assertEqual(me.status_code, 200)
-

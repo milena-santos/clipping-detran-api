@@ -32,7 +32,9 @@ def request_manual_collection(subject_ids=None, requested_date=None):
             .first()
         )
         if job is None:
-            job = CollectionJob.objects.create(subject_ids=subject_ids, requested_date=requested_date)
+            job = CollectionJob.objects.create(
+                subject_ids=subject_ids, requested_date=requested_date
+            )
         transaction.on_commit(lambda: publish_pending(job.pk))
     return job
 

@@ -40,7 +40,9 @@ class ClippingDateTests(TestCase):
             }
         )
         with patch("django.utils.timezone.now", return_value=started_at):
-            future = client.post("/api/v1/collections/", {"requested_date": "2026-12-06"}, format="json")
+            future = client.post(
+                "/api/v1/collections/", {"requested_date": "2026-12-06"}, format="json"
+            )
             self.assertEqual(future.status_code, 400)
             accepted = client.post(
                 "/api/v1/collections/",
