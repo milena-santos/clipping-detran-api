@@ -45,9 +45,8 @@ def store(article, reading, now):
         current = Article.objects.select_for_update().filter(pk=article.pk).first()
         if current is None:
             return None
-        previous_published_at = current.published_at
         save_reading(current, reading, now)
-        kept = adopt_page_canonical(current, reading.canonical_href, previous_published_at)
+        kept = adopt_page_canonical(current, reading.canonical_href)
         return ArticleText.objects.get(article=kept)
 
 
@@ -73,13 +72,3 @@ def save_reading(article, reading, now):
             "extracted_at": extracted_at,
         },
     )
-    confirm_published_at(article, reading)
-
-
-def confirm_published_at(article, reading):
-    if reading.status == ArticleText.Status.PENDING:
-        return
-    if article.published_at == reading.published_at:
-        return
-    article.published_at = reading.published_at
-    article.save(update_fields=["published_at"])

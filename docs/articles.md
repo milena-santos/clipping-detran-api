@@ -8,7 +8,6 @@
 | `source_name`         | Nome do veículo ou do órgão, como veio na busca. Vazio não grava notícia. |
 | `url`                 | URL original recebida.                                                    |
 | `canonical_url`       | Única. É a chave de deduplicação.                                         |
-| `published_at`        | Data de publicação em UTC, ou vazio.                                      |
 | `first_discovered_at` | Preenchido uma vez, no insert, em UTC.                                    |
 
 A primeira descoberta não é recalculada quando outro run encontra a mesma URL, nem quando o título da fonte muda. Atualizar título e veículo de uma notícia já gravada fica fora desta versão: o histórico estável vale mais do que acompanhar edição posterior.
@@ -35,18 +34,13 @@ Não se remove `www` por conta própria. Não se trata `/amp` como a mesma maté
 Quando duas matérias são fundidas, o registro que já tem a URL canônica mantém seu ID, título, fonte e URL de origem. A descoberta fica com o horário mais antigo dos dois registros. Os vínculos com as buscas são preservados. Quando ambos vieram da mesma busca, fica um vínculo com a melhor posição e o item bruto dessa posição. Em caso de empate, fica o vínculo canônico.
 
 - **Texto.** Um corpo longo o suficiente para gerar resumo tem prioridade sobre um corpo extraído mais curto. Ambos têm prioridade sobre uma leitura pendente ou indisponível. Entre esses dois últimos estados, a leitura pendente pode ser tentada novamente e tem prioridade.
-- **Data de publicação.** Vale a data confirmada do registro canônico. Se estiver vazia, usa-se a da duplicata, inclusive a que ela já tinha quando a leitura da fusão não informa uma data.
 - **Resumo.** Um resumo válido tem prioridade, junto com seus metadados. Em seguida vêm a reserva ativa e os resumos ainda elegíveis para tentativa. Uma tentativa que foi preservada pode concluir no registro canônico. A resposta de uma tentativa descartada não altera o registro sobrevivente.
 
 Em empate de prioridade para texto ou resumo, fica o conteúdo do registro canônico. A fusão grava essas decisões na mesma transação.
 
-## Data de publicação
+## Data do clipping
 
-A data usada é o `datePublished` do JSON-LD no nó `@type` `Article`, `NewsArticle` ou `BlogPosting`. Vale o primeiro nó desses. A data precisa ter fuso. `article:published_time`, `<time>`, `dateModified` e a data da SerpApi não entram.
-
-Se esse campo não existir ou não for uma data com fuso, `published_at` fica vazio. O sistema não copia `first_discovered_at` para a publicação.
-
-A confirmação da data acontece na extração da página, junto com o texto usado no resumo. Ver [summarization.md](summarization.md).
+`search_result_date` vem da data indicada no resultado da busca e pode refletir a publicação ou a atualização da matéria. Ela fica no vínculo da matéria com a consulta. Quando a busca não indica um dia, o resultado continua acessível na rodada.
 
 ## Menção por assunto
 

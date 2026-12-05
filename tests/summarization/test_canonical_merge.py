@@ -113,8 +113,6 @@ class CanonicalMergeTests(TestCase):
     def test_preserves_the_duplicate_data_when_the_keeper_has_no_usable_data(self):
         keeper = article(CANONICAL, LATER)
         duplicate = article(ALIAS, EARLIER)
-        duplicate.published_at = EARLIER
-        duplicate.save(update_fields=["published_at"])
         ArticleText.objects.create(article=keeper, status=ArticleText.Status.UNAVAILABLE)
         ArticleSummary.objects.create(article=keeper, status=ArticleSummary.Status.UNAVAILABLE)
         summary = ArticleSummary.objects.create(
@@ -130,7 +128,7 @@ class CanonicalMergeTests(TestCase):
         search_result(duplicate, search)
         other_run = search_result(duplicate, search_run())
 
-        text = store(duplicate, extracted(BODY, None, CANONICAL), NOW)
+        text = store(duplicate, extracted(BODY, CANONICAL), NOW)
 
         keeper.refresh_from_db()
         summary.refresh_from_db()
@@ -138,7 +136,6 @@ class CanonicalMergeTests(TestCase):
         other_run.refresh_from_db()
         self.assertFalse(Article.objects.filter(pk=duplicate.pk).exists())
         self.assertEqual(keeper.first_discovered_at, EARLIER)
-        self.assertEqual(keeper.published_at, EARLIER)
         self.assertEqual(text.article_id, keeper.pk)
         self.assertEqual(text.body, BODY)
         self.assertEqual(summary.article_id, keeper.pk)
@@ -152,8 +149,6 @@ class CanonicalMergeTests(TestCase):
     def test_prefers_the_canonical_data_when_both_articles_have_valid_content(self):
         keeper = article(CANONICAL, LATER)
         duplicate = article(ALIAS, EARLIER)
-        keeper.published_at = LATER
-        keeper.save(update_fields=["published_at"])
         canonical_body = "Canonical text. " * 20
         ArticleText.objects.create(
             article=keeper, status=ArticleText.Status.EXTRACTED, body=canonical_body
@@ -165,13 +160,12 @@ class CanonicalMergeTests(TestCase):
             article=duplicate, status=ArticleSummary.Status.COMPLETED, summary="Duplicate summary."
         )
 
-        text = store(duplicate, extracted(BODY, EARLIER, CANONICAL), NOW)
+        text = store(duplicate, extracted(BODY, CANONICAL), NOW)
         keeper.refresh_from_db()
         self.assertEqual(text.body, canonical_body)
-        self.assertEqual(keeper.published_at, LATER)
         self.assertEqual(ArticleSummary.objects.get(article=keeper).summary, "Canonical summary.")
         self.assertEqual(ArticleSummary.objects.count(), 1)
-        self.assertIsNone(store(duplicate, extracted(BODY, NOW, CANONICAL), NOW))
+        self.assertIsNone(store(duplicate, extracted(BODY, CANONICAL), NOW))
 
     def test_prefers_text_long_enough_to_summarize(self):
         keeper = article(CANONICAL, LATER)
@@ -179,7 +173,7 @@ class CanonicalMergeTests(TestCase):
         ArticleText.objects.create(
             article=keeper, status=ArticleText.Status.EXTRACTED, body="Short text."
         )
-        text = store(duplicate, extracted(BODY, None, CANONICAL), NOW)
+        text = store(duplicate, extracted(BODY, CANONICAL), NOW)
         self.assertEqual(text.article_id, keeper.pk)
         self.assertEqual(text.body, BODY)
 
@@ -196,7 +190,7 @@ class CanonicalMergeTests(TestCase):
             attempt_count=ArticleSummary.MAX_ATTEMPTS,
         )
         with patch("articles.catalog.timezone.now", return_value=NOW):
-            store(duplicate, extracted(BODY, None, CANONICAL), NOW)
+            store(duplicate, extracted(BODY, CANONICAL), NOW)
         self.assertEqual(ArticleSummary.objects.get(article=keeper).pk, pending.pk)
 
     @patch("summarization.summarize.complete")
@@ -209,7 +203,7 @@ class CanonicalMergeTests(TestCase):
         ArticleSummary.objects.create(article=keeper, status=ArticleSummary.Status.PENDING)
 
         def answer(*args):
-            store(duplicate, extracted(BODY, None, CANONICAL), NOW)
+            store(duplicate, extracted(BODY, CANONICAL), NOW)
             return json.dumps({"summary": "New summary."})
 
         complete.side_effect = answer
@@ -231,7 +225,7 @@ class CanonicalMergeTests(TestCase):
         )
 
         def answer(*args):
-            store(duplicate, extracted(BODY, None, CANONICAL), NOW)
+            store(duplicate, extracted(BODY, CANONICAL), NOW)
             return json.dumps({"summary": "Late duplicate summary."})
 
         complete.side_effect = answer
@@ -239,16 +233,15 @@ class CanonicalMergeTests(TestCase):
         self.assertEqual(ArticleSummary.objects.get(article=keeper).summary, "Canonical summary.")
 
     @patch("articles.catalog.move_preferred_record", side_effect=RuntimeError("Merge interrupted."))
-    def test_rolls_back_publication_and_links_when_merge_fails(self, move_preferred_record):
+    def test_rolls_back_canonical_change_and_links_when_merge_fails(self, move_preferred_record):
         keeper = article(CANONICAL, LATER)
         duplicate = article(ALIAS, EARLIER)
         linked = search_result(duplicate, search_run())
         with self.assertRaisesMessage(RuntimeError, "Merge interrupted."):
-            store(duplicate, extracted(BODY, EARLIER, CANONICAL), NOW)
+            store(duplicate, extracted(BODY, CANONICAL), NOW)
         keeper.refresh_from_db()
         linked.refresh_from_db()
         self.assertEqual(keeper.first_discovered_at, LATER)
-        self.assertIsNone(keeper.published_at)
         self.assertEqual(linked.article_id, duplicate.pk)
         self.assertFalse(ArticleText.objects.filter(article=duplicate).exists())
 
@@ -264,7 +257,7 @@ class ConcurrentCanonicalMergeTests(TransactionTestCase):
         def persist(created):
             try:
                 ready.wait(timeout=5)
-                store(created, extracted(BODY, None, CANONICAL), NOW)
+                store(created, extracted(BODY, CANONICAL), NOW)
             finally:
                 connections.close_all()
 

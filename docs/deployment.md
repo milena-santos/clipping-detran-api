@@ -47,6 +47,14 @@ O CI roda lint, auditoria de dependências e testes com cobertura mínima de 90%
 Confira no Dokploy a conclusão do deploy, o estado dos seis serviços (`redis`, `postgres`, `web`, `worker`, `beat`, `backup`) e os logs de migração. A resposta da chamada de deploy confirma o disparo. Para validar a API pública, confira que `GET /api/v1/articles/` responde 401 sem token, que o front consegue entrar pela origem cadastrada e que uma busca de teste no staging sai da fila. Para checar o worker, execute `celery -A config inspect ping` no serviço `worker`. Os comandos de desenvolvimento local estão em [operations.md](operations.md).
 
 
+### Migração das datas do clipping
+
+Publique a API e o worker na mesma versão antes da interface que consome os novos campos. Confira no log do serviço `web` a aplicação de `articles.0003` e de `collection.0011` a `collection.0013`.
+
+A migração `articles.0003` remove a data extraída da página. A `collection.0011` aproveita as datas utilizáveis nos resultados históricos. As duas migrações seguintes renomeiam os campos até o contrato final `requested_date` e `search_result_date`, preservando os valores existentes.
+
+Em staging, valide uma busca retroativa, o filtro do dia e o acesso aos resultados completos da rodada.
+
 ### Primeira publicação
 
 Promova primeiro a branch de trabalho para `staging`. A imagem privada da API só fica disponível quando o job `build` da CI publica a tag no GHCR. Cadastre no servidor do Dokploy credenciais GHCR com acesso de leitura ao pacote privado. No Compose **Raw**, cole a versão de `infra/compose.api.yml` da branch alvo. Quando esse arquivo mudar, atualize também o conteúdo Raw no painel. O workflow Deploy solicita o redeploy do conteúdo configurado.

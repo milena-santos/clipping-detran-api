@@ -22,9 +22,9 @@ Termina quando o Postman lista as três consultas e desliga uma delas. Ainda nã
 App `articles` e `GET /api/v1/articles/`. A tabela de resumo ainda não existe: a resposta traz `summary: null` e `summary_status: "pending"`. Specs em [articles.md](articles.md) e [api.md](api.md).
 
 - [x] Modelar `Article`, com a migration em `articles/migrations/`.
-- [x] Servir a listagem com `first_discovered_on`, `published_on`, `summary_status` e paginação.
+- [x] Servir a listagem com `first_discovered_on`, `clipping_on`, `summary_status` e paginação.
 
-Termina quando o filtro por descoberta usa o dia de São Paulo e a matéria sem `published_at` fica de fora só de `published_on`.
+Termina quando o filtro por descoberta usa o dia de São Paulo e a matéria sem `search_result_date` fica de fora só de `clipping_on`.
 
 ## Parte 3 — Vínculo e coleta
 
@@ -47,10 +47,10 @@ Ainda sem modelo. A leitura preenche o texto, a data de publicação e o canonic
 
 O corpo é o texto da página, sem `script`, `style`, `nav`, `header`, `footer` e `form`. Não há escolha por `<article>` ou `<main>`, e `og:description` não completa página vazia.
 
-- [x] Preencher `published_at` na ordem da spec. Se nada for confiável, deixar vazio.
+- [x] Registrar a data indicada pelo provedor em `search_result_date` quando disponível.
 - [x] Quando a página publicar `<link rel="canonical">` do mesmo registrável, fundir na notícia já existente e manter a descoberta original.
 
-Termina quando uma notícia nova sai da leitura com texto ou `unavailable`, e a data de publicação não é copiada da descoberta.
+Termina quando uma notícia nova sai da leitura com texto ou `unavailable`, e a data indicada na busca é preservada no resultado.
 
 ## Prova do modelo
 
@@ -128,6 +128,16 @@ Termina quando sem token nada de recurso responde, e com token o contrato antigo
 
 Termina quando outra pessoa do time, só com Postman e uma conta criada no servidor, consegue logar e usar a API.
 
+### 7.5 — Conta e troca de senha
+
+Para a tela Conta do front (`/conta`). Sem registro público; só o operador autenticado altera a própria conta.
+
+- [x] `GET` / `PATCH /api/v1/auth/me/`: username leitura; e-mail cadastrado editável. Documentado em [api.md](api.md).
+- [x] `POST /api/v1/auth/me/password/`: senha atual + senha nova. Recusa atual errada; não invalida o token corrente.
+- [x] Testes de senha e operations/api atualizados.
+
+Termina quando o Postman lê o perfil, altera o e-mail se existir, e troca a senha com atual + nova.
+
 ## Parte 8 — Coleta e resumo assíncronos (Celery)
 
 Depende da parte 7. O `POST /api/v1/collections/` síncrono trava a UI e não mostra andamento. A pessoa precisa ver **progresso da coleta e do resumo**, para não achar que travou.
@@ -188,7 +198,7 @@ Depende da parte 8. Cada etapa pode ser entregue e validada antes da seguinte. O
 
 ### 9.5 — Preservar dados ao fundir matérias
 
-- [x] Definir a precedência do texto, da data de publicação e do resumo na fusão por URL canônica. Preservar a descoberta mais antiga, os vínculos da busca e o texto útil quando a outra versão estiver indisponível. Regras em [articles.md](articles.md).
+- [x] Definir a precedência do texto e do resumo na fusão por URL canônica. Preservar a descoberta mais antiga, os vínculos da busca e o texto útil quando a outra versão estiver indisponível. Regras em [articles.md](articles.md).
 - [x] Tratar os resumos relacionados antes de excluir a duplicata. Validar fusão com dados dos dois lados, gravações simultâneas, rollback e respostas de tentativas ainda em andamento.
 
 ### 9.6 — Filtrar pelo conteúdo da matéria e definir a marcação
@@ -230,8 +240,8 @@ Depende da Parte 9. A entrega oficial usa o PostgreSQL existente para configura�
 
 ### 10.2 — Entregar o clipping agendado
 
-- [ ] Associar o agendamento ao operador e persistir horário em `America/Sao_Paulo`, assuntos e destinatário confirmado. Permitir pausar a entrega e preservar o comportamento da busca manual.
-- [ ] Vincular à rodada agendada as matérias que ela descobriu, com os respectivos assuntos. Após a etapa de resumo, gerar o Excel da rodada e enviar um e-mail com contagens por assunto e indicação de falhas parciais. Quando a busca tiver sucesso e não encontrar novidades, enviar um aviso claro.
+- [ ] Associar o agendamento ao operador e persistir horário em `America/Sao_Paulo`, assuntos selecionados e **lista de destinatários** (vários e-mails). Flag global de entrega ativa/pausada. Destinatários ≠ e-mail cadastrado do User Django.
+- [ ] Vincular à rodada agendada as matérias que ela descobriu, com os respectivos assuntos. Após a etapa de resumo, gerar o Excel da rodada e enviar um e-mail por destinatário com contagens por assunto e indicação de falhas parciais. Quando a busca tiver sucesso e não encontrar novidades, enviar um aviso claro. Se a entrega estiver pausada ou a lista vazia, não enviar.
 - [ ] Guardar no PostgreSQL a entrega por rodada e destinatário, com status, tentativas e ID retornado pelo provedor. Separar a coleta do envio para que uma falha no e-mail não refaça a rodada. Manter o conteúdo estável entre tentativas e testar que a reentrega de uma tarefa não causa envio duplicado.
 
 ### 10.3 — Configurar o Resend

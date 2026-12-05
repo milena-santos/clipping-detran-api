@@ -102,8 +102,10 @@ No Postman (collection e ambiente `[MARTE] Clipping Detran`):
 1. Preencher `username` e `password` no ambiente.
 2. Rodar `POST auth/login/`. A resposta traz `token`; o script da request grava em `{{token}}`.
 3. As demais requests já enviam `Authorization: Token {{token}}`.
-4. Rodada assíncrona: `POST collections/` (202 + `collectionJobId`) → repetir `GET collections/{{collectionJobId}}/` até `phase: done`. O campo `collection_result` mostra o resultado e as contagens da busca. Detalhe em [api.md](api.md).
-5. `POST auth/logout/` invalida o token; é preciso logar de novo.
+4. `GET auth/me/` lê username e e-mail cadastrado; `PATCH auth/me/` com `{"email":"…"}` atualiza só o e-mail da conta.
+5. `POST auth/me/password/` com `current_password` e `new_password` troca a senha sem invalidar o token.
+6. Rodada assíncrona: `POST collections/` (202 + `collectionJobId`) → repetir `GET collections/{{collectionJobId}}/` até `phase: done`. O campo `collection_result` mostra o resultado e as contagens da busca. Detalhe em [api.md](api.md).
+7. `POST auth/logout/` invalida o token; é preciso logar de novo.
 
 Sem token, qualquer rota de recurso responde 401. Contrato HTTP em [api.md](api.md).
 

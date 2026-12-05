@@ -136,7 +136,7 @@ class RunCollectionJobTests(TestCase):
     def test_records_events_from_on_event(self, collect_active, summarize_pending):
         job = CollectionJob.objects.create()
 
-        def collect_side_effect(now, on_event=None, new_article_ids=None, subject_ids=None):
+        def collect_side_effect(now, on=None, on_event=None, new_article_ids=None, subject_ids=None):
             on_event("collect", "Detran-MG: buscando…", {"term": "Detran-MG"})
             on_event("collect", "Detran-MG: 2 resultados", {"result_count": 2})
             return []

@@ -11,6 +11,7 @@ from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from articles.clipping_dates import filter_clipping_scope
 from articles.mentions import MentionStatus, with_mention_status
 from articles.models import Article
 from articles.serializers import SUMMARY_STATUS_PENDING, SUMMARY_STATUSES, ArticleSerializer
@@ -79,7 +80,7 @@ class ArticleSummaryView(APIView):
 
     def article_response(self, pk):
         queryset = with_mention_status(Article.objects.select_related("summary"))
-        article = queryset.filter(pk=pk).first()
+        article = filter_clipping_scope(queryset, {}, None).filter(pk=pk).first()
         if article is None:
             raise NotFound()
         return Response(ArticleSerializer(article).data)
@@ -92,13 +93,13 @@ class ArticleListView(ListAPIView):
     def get_queryset(self):
         params = self.request.query_params
         queryset = Article.objects.select_related("summary").order_by("-first_discovered_at", "-id")
-        queryset = with_mention_status(queryset, parse_subject(params.get("subject_id")))
+        subject_id = parse_subject(params.get("subject_id"))
+        queryset = with_mention_status(queryset, subject_id)
+        queryset = filter_clipping_scope(queryset, params, subject_id)
         queryset = filter_summary_status(queryset, params.get("summary_status"))
         queryset = filter_mention_status(queryset, params.get("mention_status"))
         discovered_on = parse_civil_day(params.get("first_discovered_on"), "first_discovered_on")
-        published_on = parse_civil_day(params.get("published_on"), "published_on")
         queryset = filter_civil_day(queryset, "first_discovered_at", discovered_on)
-        queryset = filter_civil_day(queryset, "published_at", published_on)
         return queryset
 
 

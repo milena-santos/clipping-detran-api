@@ -7,7 +7,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.models import AuthenticationEvent
-from accounts.serializers import LoginSerializer
+from accounts.serializers import ChangePasswordSerializer, LoginSerializer, MeSerializer
 
 
 def record_event(user, action):
@@ -38,8 +38,7 @@ class LoginView(APIView):
             )
         with transaction.atomic():
             user = get_user_model().objects.select_for_update().get(pk=user.pk)
-            Token.objects.filter(user=user).delete()
-            token = Token.objects.create(user=user)
+            token, _created = Token.objects.get_or_create(user=user)
             record_event(user, AuthenticationEvent.Action.LOGIN)
         return Response({"token": token.key})
 
@@ -53,3 +52,27 @@ class LogoutView(APIView):
             if deleted:
                 record_event(request.user, AuthenticationEvent.Action.LOGOUT)
         return Response(status=204)
+
+
+class MeView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response(MeSerializer(request.user).data)
+
+    def patch(self, request):
+        serializer = MeSerializer(request.user, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
+
+class ChangePasswordView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        serializer = ChangePasswordSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+

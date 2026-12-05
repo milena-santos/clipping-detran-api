@@ -53,13 +53,17 @@ class CollectionRunView(APIView):
     def post(self, request):
         serializer = CollectionRunSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        job = request_manual_collection(serializer.validated_data.get("subject_ids"))
+        job = request_manual_collection(
+            serializer.validated_data.get("subject_ids"),
+            serializer.validated_data.get("requested_date"),
+        )
         return Response(
             {
                 "id": str(job.id),
                 "status": job.status,
                 "phase": job.phase,
                 "subject_ids": job.subject_ids,
+                "requested_date": job.requested_date,
                 "message": COLLECTION_ACCEPTED_MESSAGE.replace("{id}", str(job.id)),
             },
             status=status.HTTP_202_ACCEPTED,

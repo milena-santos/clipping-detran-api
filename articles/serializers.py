@@ -32,7 +32,7 @@ class ArticleListSerializer(serializers.ListSerializer):
 
 
 class ArticleSerializer(serializers.ModelSerializer):
-    published_at = UtcDateTimeField()
+    search_result_date = serializers.DateField(read_only=True, default=None)
     first_discovered_at = UtcDateTimeField()
     summary = serializers.SerializerMethodField()
     summary_status = serializers.SerializerMethodField()
@@ -50,7 +50,7 @@ class ArticleSerializer(serializers.ModelSerializer):
             "source_name",
             "source_icon",
             "url",
-            "published_at",
+            "search_result_date",
             "first_discovered_at",
             "summary",
             "summary_status",

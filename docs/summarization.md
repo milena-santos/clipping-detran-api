@@ -4,7 +4,7 @@ Uma notícia tem no máximo um `ArticleSummary` e no máximo um texto extraído.
 
 O texto extraído guarda o corpo acessível, `extracted_at`, o status da extração (`pending`, `extracted`, `unavailable`) e o erro. O corpo é o texto da página, sem `script`, `style`, `nav`, `header`, `footer` e `form`. Página vazia, bloqueada ou só com o título vira `unavailable`.
 
-Na mesma leitura da página se confirma `published_at`, pela regra em [articles.md](articles.md), e o `<link rel="canonical">`, quando existir.
+A leitura também identifica o endereço canônico quando a página fornece um.
 
 ## Resumo corrente
 
