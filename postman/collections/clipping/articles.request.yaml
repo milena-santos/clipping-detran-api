@@ -1,0 +1,32 @@
+$kind: http-request
+name: articles/
+method: GET
+url: "{{baseUrl}}/articles/"
+order: 4000
+headers:
+  - key: Authorization
+    value: "Token {{token}}"
+queryParams:
+  - key: first_discovered_on
+    value: "2026-12-03"
+    disabled: true
+    description: Dia civil da primeira descoberta, em America/Sao_Paulo.
+  - key: published_on
+    value: "2026-12-03"
+    disabled: true
+    description: Dia civil de published_at. Matéria sem data fica de fora.
+  - key: summary_status
+    value: completed
+    disabled: true
+    description: pending, processing, completed, unavailable ou failed.
+  - key: mention_status
+    value: matched
+    disabled: true
+    description: matched, not_matched, unverified ou all.
+  - key: page
+    value: "1"
+    disabled: true
+  - key: page_size
+    value: "20"
+    disabled: true
+    description: Teto 100.

@@ -1,0 +1,37 @@
+name: "[MARTE] Clipping Demo"
+values:
+  - key: baseUrl
+    value: "http://127.0.0.1:8000/api/v1"
+    enabled: true
+    type: default
+    description: Prefixo da API local.
+  - key: queryId
+    value: "06016dc9-f1b9-4a3d-82be-e64b1d99430f"
+    enabled: true
+    type: default
+    description: UUID da consulta usado no PATCH. Trocar pelo id de GET search-queries/.
+  - key: articleId
+    value: ""
+    enabled: true
+    type: default
+    description: UUID da notícia usado no POST do resumo. Preencher com o id de GET articles/.
+  - key: username
+    value: ""
+    enabled: true
+    type: default
+    description: Usuário criado com createsuperuser.
+  - key: password
+    value: ""
+    enabled: true
+    type: secret
+    description: Senha desse usuário. Não versionar valor real.
+  - key: token
+    value: ""
+    enabled: true
+    type: secret
+    description: Preencher com o token de POST auth/login/.
+  - key: collectionJobId
+    value: ""
+    enabled: true
+    type: default
+    description: UUID da rodada. Preencher com o id de POST collections/.

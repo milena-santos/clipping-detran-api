@@ -1,0 +1,9 @@
+$kind: http-request
+name: collection-schedule/
+method: GET
+url: "{{baseUrl}}/collection-schedule/"
+order: 3600
+description: Lê a lista run_times, com até três horários no fuso America/Sao_Paulo. A lista fica vazia quando não há agendamento.
+headers:
+  - key: Authorization
+    value: "Token {{token}}"

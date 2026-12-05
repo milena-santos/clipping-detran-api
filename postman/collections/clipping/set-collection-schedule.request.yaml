@@ -1,0 +1,17 @@
+$kind: http-request
+name: collection-schedule/ (agendar)
+method: PATCH
+url: "{{baseUrl}}/collection-schedule/"
+order: 3700
+description: Grava até três horários distintos no fuso America/Sao_Paulo. Enviar uma lista vazia em run_times desativa o agendamento.
+headers:
+  - key: Authorization
+    value: "Token {{token}}"
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "run_times": ["07:30", "12:00", "17:30"]
+    }

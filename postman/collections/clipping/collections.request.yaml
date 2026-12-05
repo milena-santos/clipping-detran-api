@@ -1,0 +1,15 @@
+$kind: http-request
+name: collections/
+method: POST
+url: "{{baseUrl}}/collections/"
+order: 3500
+description: Solicita a coleta manual. Responde 202 com o ID da rodada nova ou da rodada manual ainda pendente ou em andamento. Grava collectionJobId para acompanhar em collections/{{collectionJobId}}/.
+headers:
+  - key: Authorization
+    value: "Token {{token}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      if (pm.response.code === 202) {
+        pm.environment.set("collectionJobId", pm.response.json().id);
+      }

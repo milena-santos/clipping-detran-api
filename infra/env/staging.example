@@ -1,0 +1,25 @@
+# Copy to the server as .env (never commit real values).
+# GitHub Environment "staging" holds the secrets; deploy workflow writes this file.
+
+CLIPPING_IMAGE=ghcr.io/milena-santos/clipping-detran-api:staging
+ENV_FILE=.env
+WEB_PORT=8000
+
+DEBUG=false
+SECRET_KEY=change-me-staging
+ALLOWED_HOSTS=189.12.104.73,localhost
+
+POSTGRES_DB=clipping_stg
+POSTGRES_USER=clipping
+POSTGRES_PASSWORD=change-me
+POSTGRES_HOST=postgres
+POSTGRES_PORT=5432
+
+SERPAPI_API_KEY=
+GROQ_API_KEY=
+
+CELERY_BROKER_URL=redis://redis:6379/0
+CELERY_RESULT_BACKEND=redis://redis:6379/0
+
+# Front staging on the same VPS (Dokploy panel uses :3000 — app front uses another port).
+CORS_ALLOWED_ORIGINS=http://189.12.104.73:3001

@@ -1,0 +1,24 @@
+# Copy to the server as .env (never commit real values).
+# GitHub Environment "production" holds the secrets; deploy workflow writes this file.
+
+CLIPPING_IMAGE=ghcr.io/milena-santos/clipping-detran-api:main
+ENV_FILE=.env
+WEB_PORT=8001
+
+DEBUG=false
+SECRET_KEY=change-me-production
+ALLOWED_HOSTS=189.12.104.73,localhost
+
+POSTGRES_DB=clipping_prod
+POSTGRES_USER=clipping
+POSTGRES_PASSWORD=change-me
+POSTGRES_HOST=postgres
+POSTGRES_PORT=5432
+
+SERPAPI_API_KEY=
+GROQ_API_KEY=
+
+CELERY_BROKER_URL=redis://redis:6379/0
+CELERY_RESULT_BACKEND=redis://redis:6379/0
+
+CORS_ALLOWED_ORIGINS=http://189.12.104.73:3002

@@ -1,0 +1,46 @@
+$kind: http-request
+name: collections/{{collectionJobId}}/
+method: GET
+url: "{{baseUrl}}/collections/{{collectionJobId}}/"
+order: 3550
+description: |
+  Progresso da rodada. Depois do POST collections/, repetir Send até phase done.
+  collection_result informa o estado da busca e as contagens assim que a busca termina.
+  Em events: stage collect (consultas) e summarize (leitura/resumo). Worker Celery precisa estar no ar.
+headers:
+  - key: Authorization
+    value: "Token {{token}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = pm.response.json();
+      pm.test("job payload has status and phase", function () {
+        pm.expect(body).to.have.property("status");
+        pm.expect(body).to.have.property("phase");
+        pm.expect(body).to.have.property("events");
+        pm.expect(body).to.have.property("collection_result");
+      });
+      const finalStatuses = ["succeeded", "partial", "failed", "no_active_queries"];
+      if (body.phase === "done") {
+        pm.test("finished job has a terminal status", function () {
+          pm.expect(finalStatuses).to.include(body.status);
+        });
+        const summarize = body.events.filter(function (event) {
+          return event.stage === "summarize";
+        });
+        if (summarize.length > 0) {
+          pm.test("summarize events are present when the round summarized", function () {
+            pm.expect(summarize[0].message).to.be.a("string");
+          });
+        }
+      }
+      if (body.collection_result) {
+        pm.test("collection result has a status and counts", function () {
+          pm.expect(finalStatuses).to.include(body.collection_result.status);
+          const counts = ["queries_succeeded", "queries_failed", "results_received",
+            "articles_linked", "articles_new"];
+          counts.forEach(function (field) {
+            pm.expect(body.collection_result[field]).to.be.a("number").and.at.least(0);
+          });
+        });
+      }

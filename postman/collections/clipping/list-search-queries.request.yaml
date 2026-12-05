@@ -1,0 +1,8 @@
+$kind: http-request
+name: search-queries/
+method: GET
+url: "{{baseUrl}}/search-queries/"
+order: 1000
+headers:
+  - key: Authorization
+    value: "Token {{token}}"

@@ -1,0 +1,16 @@
+$kind: http-request
+name: search-queries/{{queryId}}/
+method: PATCH
+url: "{{baseUrl}}/search-queries/{{queryId}}/"
+order: 3000
+headers:
+  - key: Authorization
+    value: "Token {{token}}"
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "active": true
+    }

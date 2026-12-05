@@ -1,0 +1,9 @@
+$kind: http-request
+name: articles/{{articleId}}/summary/
+method: POST
+url: "{{baseUrl}}/articles/{{articleId}}/summary/"
+order: 5000
+description: Resume só essa notícia e espera a Groq. Sem corpo. Roda de novo mesmo com resumo já gravado.
+headers:
+  - key: Authorization
+    value: "Token {{token}}"

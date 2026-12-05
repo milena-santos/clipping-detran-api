@@ -1,0 +1,91 @@
+from datetime import timezone as datetime_timezone
+
+from rest_framework import serializers
+
+from articles.icon_display import article_hostname, display_icons
+from articles.models import Article
+from summarization.models import ArticleSummary
+
+SUMMARY_STATUS_PENDING = "pending"
+SUMMARY_STATUSES = (
+    "pending",
+    "processing",
+    "completed",
+    "unavailable",
+    "failed",
+)
+
+
+class UtcDateTimeField(serializers.DateTimeField):
+    def to_representation(self, value):
+        if value is None:
+            return None
+        value = value.astimezone(datetime_timezone.utc).replace(microsecond=0)
+        return value.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+class ArticleListSerializer(serializers.ListSerializer):
+    def to_representation(self, data):
+        articles = list(data)
+        self.context["source_icons"] = display_icons(articles)
+        return super().to_representation(articles)
+
+
+class ArticleSerializer(serializers.ModelSerializer):
+    published_at = UtcDateTimeField()
+    first_discovered_at = UtcDateTimeField()
+    summary = serializers.SerializerMethodField()
+    summary_status = serializers.SerializerMethodField()
+    summary_error = serializers.SerializerMethodField()
+    mention_status = serializers.CharField(read_only=True)
+    source_icon = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Article
+        list_serializer_class = ArticleListSerializer
+        fields = (
+            "id",
+            "title",
+            "source_name",
+            "source_icon",
+            "url",
+            "published_at",
+            "first_discovered_at",
+            "summary",
+            "summary_status",
+            "summary_error",
+            "mention_status",
+        )
+
+    def get_source_icon(self, article):
+        icons = self.context.get("source_icons")
+        if icons is None:
+            icons = display_icons([article])
+        return icons.get(article_hostname(article))
+
+    def get_summary(self, article):
+        summary = stored_summary(article)
+        if summary is None:
+            return None
+        if summary.summary == "":
+            return None
+        return summary.summary
+
+    def get_summary_status(self, article):
+        summary = stored_summary(article)
+        if summary is None:
+            return SUMMARY_STATUS_PENDING
+        return summary.status
+
+    def get_summary_error(self, article):
+        summary = stored_summary(article)
+        if summary is None or not summary.last_error:
+            return None
+        return summary.last_error
+
+
+def stored_summary(article):
+    try:
+        return article.summary
+    except ArticleSummary.DoesNotExist:
+        return None

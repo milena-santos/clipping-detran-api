@@ -1,0 +1,8 @@
+$kind: collection
+name: "[MARTE] Clipping Demo"
+description: |
+  Login por token (createsuperuser; sem registro e sem /admin/).
+  Rodada assíncrona: auth/login/ → collections/ (202) → poll collections/{{collectionJobId}}/ até succeeded|failed (events collect + summarize).
+  Precisa Redis + celery worker. Ambiente: username, password, token, collectionJobId.
+auth:
+  type: noauth

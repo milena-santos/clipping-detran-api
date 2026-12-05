@@ -1,0 +1,125 @@
+from django.db import IntegrityError, transaction
+from rest_framework import serializers
+
+from collection.models import (
+    MAX_DAILY_RUNS, CollectionJob, CollectionJobEvent, CollectionSchedule, SearchQuery, SearchSubject,
+)
+
+SCHEDULE_TIMEZONE = "America/Sao_Paulo"
+
+
+class SearchQuerySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SearchQuery
+        fields = ("id", "subject", "term", "provider", "lookback_days", "active")
+
+
+def validate_search_term(value):
+    for character in value:
+        if character.isalnum():
+            return value
+    raise serializers.ValidationError("A search term must contain a letter or number.")
+
+
+class SearchQueryCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SearchQuery
+        fields = ("subject", "term")
+
+    def validate_term(self, value):
+        return validate_search_term(value)
+
+    def create(self, validated_data):
+        try:
+            with transaction.atomic():
+                return SearchQuery.objects.create(
+                    **validated_data, provider="serpapi", lookback_days=7, active=True
+                )
+        except IntegrityError:
+            raise serializers.ValidationError({"term": "This term already exists."}) from None
+
+
+class CollectionRunSerializer(serializers.Serializer):
+    subject_ids = serializers.ListField(
+        child=serializers.UUIDField(), min_length=1, max_length=50, required=False
+    )
+
+    def validate_subject_ids(self, values):
+        ids = set(values)
+        subjects = SearchSubject.objects.filter(pk__in=ids)
+        if subjects.count() != len(ids):
+            raise serializers.ValidationError("One or more subjects do not exist.")
+        result = []
+        for subject_id in sorted(ids):
+            result.append(str(subject_id))
+        return result
+
+
+class JobProgressQuerySerializer(serializers.Serializer):
+    after_event = serializers.IntegerField(min_value=0, required=False)
+
+
+class SearchQueryActiveSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SearchQuery
+        fields = ("active",)
+
+
+class CollectionScheduleSerializer(serializers.ModelSerializer):
+    run_times = serializers.ListField(
+        child=serializers.RegexField(r"\A(?:[01][0-9]|2[0-3]):[0-5][0-9]\Z"),
+        max_length=MAX_DAILY_RUNS,
+    )
+    timezone = serializers.SerializerMethodField()
+
+    class Meta:
+        model = CollectionSchedule
+        fields = ("run_times", "timezone")
+
+    def validate_run_times(self, values):
+        if len(set(values)) != len(values):
+            raise serializers.ValidationError("Scheduled times must be distinct.")
+        return sorted(values)
+
+    def get_timezone(self, schedule):
+        return SCHEDULE_TIMEZONE
+
+
+class CollectionJobEventSerializer(serializers.ModelSerializer):
+    detail = serializers.SerializerMethodField()
+
+    class Meta:
+        model = CollectionJobEvent
+        fields = ("id", "created_at", "stage", "message", "detail")
+
+    def get_detail(self, event):
+        title = self.context.get("event_titles", {}).get(event.pk)
+        if title:
+            return {**event.detail, "title": title}
+        return event.detail
+
+
+class CollectionJobSerializer(serializers.ModelSerializer):
+    events = serializers.SerializerMethodField()
+
+    def get_events(self, job):
+        from collection.event_titles import saved_article_titles
+
+        events = list(job.events.all())
+        return CollectionJobEventSerializer(
+            events, many=True, context={"event_titles": saved_article_titles(events)}
+        ).data
+
+    class Meta:
+        model = CollectionJob
+        fields = (
+            "id",
+            "status",
+            "phase",
+            "started_at",
+            "finished_at",
+            "error",
+            "collection_result",
+            "subject_ids",
+            "events",
+        )

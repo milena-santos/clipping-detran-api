@@ -1,0 +1,17 @@
+.venv/
+.git/
+.github/
+.ruff_cache/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+celerybeat-schedule*
+proof/
+docs/
+postman/
+*.md
+.pytest_cache/
+htmlcov/
+.coverage

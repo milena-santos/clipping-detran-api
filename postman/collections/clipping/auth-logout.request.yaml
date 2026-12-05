@@ -1,0 +1,9 @@
+$kind: http-request
+name: auth/logout/
+method: POST
+url: "{{baseUrl}}/auth/logout/"
+order: 200
+description: Invalida o token corrente. Exige Authorization Token.
+headers:
+  - key: Authorization
+    value: "Token {{token}}"
