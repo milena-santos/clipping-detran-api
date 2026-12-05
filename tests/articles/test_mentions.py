@@ -10,7 +10,9 @@ from tests.collection.fixtures import search_query
 class ArticleMentionTests(TestCase):
     def setUp(self):
         self.client, _, _ = authenticated_client()
-        self.detran = SearchSubject.objects.create(name="Detran Minas Gerais", context="Minas Gerais")
+        self.detran = SearchSubject.objects.create(
+            name="Detran Minas Gerais", context="Minas Gerais"
+        )
         self.banana = SearchSubject.objects.create(name="Banana")
         self.detran_query = search_query("Detran MG", self.detran)
         self.banana_query = search_query("banana", self.banana)
