@@ -6,6 +6,7 @@ from articles.icon_cache import register_sources
 from collection.models import SearchQuery, SearchResult, SearchRun
 from collection.window import SAO_PAULO, search_window
 from providers import PROVIDERS, SearchError
+from providers.google_dates import google_result_date
 
 
 def collect_active(now, on=None, on_event=None, new_article_ids=None, subject_ids=None):
@@ -54,7 +55,10 @@ def collect_active(now, on=None, on_event=None, new_article_ids=None, subject_id
 
 
 def collect_query(query, now, on, new_article_ids=None, on_event=None):
-    start, end, end_day = search_window(query.lookback_days, now, on)
+    lookback_days = query.lookback_days
+    if on is not None:
+        lookback_days = 0
+    start, end, end_day = search_window(lookback_days, now, on)
     run = SearchRun.objects.create(
         query=query,
         started_at=now,
@@ -109,7 +113,11 @@ def store_items(run, items, discovered_at, new_article_ids=None):
         SearchResult.objects.get_or_create(
             search_run=run,
             article=article,
-            defaults={"position": position, "raw_item": item["raw"]},
+            defaults={
+                "position": position,
+                "raw_item": item["raw"],
+                "search_result_date": google_result_date(item["raw"].get("date"), run.started_at),
+            },
         )
         if created and new_article_ids is not None:
             new_article_ids.add(article.pk)

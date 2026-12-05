@@ -27,7 +27,11 @@ def run_collection_job(job_id):
         on_event("collect", "Worker started the run. Checking scope.", {"step": "start"})
         new_article_ids = set()
         runs = collect_active(
-            now, on_event=on_event, new_article_ids=new_article_ids, subject_ids=job.subject_ids
+            now,
+            on=job.requested_date,
+            on_event=on_event,
+            new_article_ids=new_article_ids,
+            subject_ids=job.subject_ids,
         )
         job.collection_result = collection_result(runs, new_article_ids)
         job.phase = CollectionJob.Phase.SUMMARIZING

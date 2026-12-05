@@ -58,10 +58,12 @@ Para implantar staging ou produção, consulte [deployment.md](deployment.md).
 
 GitHub Actions (`.github/workflows/ci.yml`):
 
+- **Push** em feature (≠ `main`/`staging`): abre PR automático para `staging`.
+- **PR mergeada** (head ≠ `main`/`staging`): apaga a branch remota.
 - **PR e push** em `main` / `staging`: roda `python manage.py test` com Postgres de serviço.
 - **Push** em `main` / `staging`: depois dos testes, builda e publica a imagem em `ghcr.io/<owner>/<repo>` (tags da branch, do SHA; `latest` só em `main`).
 
-Depois do CI verde no push: `deploy.yml` escreve o `.env` a partir do Environment, copia `infra/compose.api.yml` por SSH e faz `docker compose pull && up`. Tags `v*` (ou `workflow_dispatch`) geram GitHub Release via `release.yml`.
+Depois do CI verde no push: `deploy.yml` pede redeploy ao Dokploy. Push em `main` (ou `workflow_dispatch` com tag) gera GitHub Release via `release.yml` (`vYYYY.MM.DD.<sha7>` se a tag não for informada).
 
 ### Saída de rede para leitura de matérias
 
@@ -100,8 +102,10 @@ No Postman (collection e ambiente `[MARTE] Clipping Detran`):
 1. Preencher `username` e `password` no ambiente.
 2. Rodar `POST auth/login/`. A resposta traz `token`; o script da request grava em `{{token}}`.
 3. As demais requests já enviam `Authorization: Token {{token}}`.
-4. Rodada assíncrona: `POST collections/` (202 + `collectionJobId`) → repetir `GET collections/{{collectionJobId}}/` até `phase: done`. O campo `collection_result` mostra o resultado e as contagens da busca. Detalhe em [api.md](api.md).
-5. `POST auth/logout/` invalida o token; é preciso logar de novo.
+4. `GET auth/me/` lê username e e-mail cadastrado; `PATCH auth/me/` com `{"email":"…"}` atualiza só o e-mail da conta.
+5. `POST auth/me/password/` com `current_password` e `new_password` troca a senha sem invalidar o token.
+6. Rodada assíncrona: `POST collections/` (202 + `collectionJobId`) → repetir `GET collections/{{collectionJobId}}/` até `phase: done`. O campo `collection_result` mostra o resultado e as contagens da busca. Detalhe em [api.md](api.md).
+7. `POST auth/logout/` invalida o token; é preciso logar de novo.
 
 Sem token, qualquer rota de recurso responde 401. Contrato HTTP em [api.md](api.md).
 

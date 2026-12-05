@@ -1,4 +1,5 @@
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 from rest_framework import serializers
 
 from collection.models import (
@@ -10,6 +11,7 @@ from collection.models import (
     SearchSubject,
 )
 from collection.verification import default_mention_verification
+from collection.window import SAO_PAULO
 
 SCHEDULE_TIMEZONE = "America/Sao_Paulo"
 
@@ -50,6 +52,13 @@ class SearchQueryCreateSerializer(serializers.ModelSerializer):
 
 
 class CollectionRunSerializer(serializers.Serializer):
+    requested_date = serializers.DateField(required=False)
+
+    def validate_requested_date(self, value):
+        if value > timezone.localdate(timezone=SAO_PAULO):
+            raise serializers.ValidationError("Search date cannot be in the future.")
+        return value
+
     subject_ids = serializers.ListField(
         child=serializers.UUIDField(), min_length=1, max_length=50, required=False
     )
@@ -134,6 +143,7 @@ class CollectionJobSerializer(serializers.ModelSerializer):
             "id",
             "status",
             "phase",
+            "requested_date",
             "started_at",
             "finished_at",
             "error",

@@ -74,6 +74,7 @@ class SearchResult(models.Model):
     )
     position = models.PositiveIntegerField()
     raw_item = models.JSONField()
+    search_result_date = models.DateField(null=True, blank=True, db_index=True)
 
     class Meta:
         db_table = "search_results"
@@ -134,6 +135,7 @@ class CollectionJob(models.Model):
     error = models.TextField(blank=True)
     celery_task_id = models.CharField(max_length=255, blank=True)
     collection_result = models.JSONField(null=True, blank=True)
+    requested_date = models.DateField(null=True, blank=True)
     scheduled_for = models.DateField(null=True, blank=True)
     scheduled_time = models.CharField(max_length=5, null=True, blank=True)
     next_dispatch_at = models.DateTimeField(null=True, blank=True)

@@ -34,7 +34,7 @@ def remember_article(*, title, source_name, url, discovered_at):
     )
 
 
-def adopt_page_canonical(article, href, previous_published_at):
+def adopt_page_canonical(article, href):
     target = page_canonical(href, article.url)
     if target is None:
         return article
@@ -52,14 +52,12 @@ def adopt_page_canonical(article, href, previous_published_at):
         article.canonical_url = target
         article.save(update_fields=["canonical_url"])
         return article
-    return merge_into(existing, article, previous_published_at)
+    return merge_into(existing, article)
 
 
-def merge_into(keeper, duplicate, previous_published_at):
+def merge_into(keeper, duplicate):
     keeper.first_discovered_at = min(keeper.first_discovered_at, duplicate.first_discovered_at)
-    if keeper.published_at is None:
-        keeper.published_at = duplicate.published_at or previous_published_at
-    keeper.save(update_fields=["first_discovered_at", "published_at"])
+    keeper.save(update_fields=["first_discovered_at"])
     move_results(keeper, duplicate)
     move_preferred_record(ArticleText, keeper, duplicate, text_priority)
     move_preferred_record(ArticleSummary, keeper, duplicate, summary_priority)
@@ -76,7 +74,8 @@ def move_results(keeper, duplicate):
             if result.position < clash.position:
                 clash.position = result.position
                 clash.raw_item = result.raw_item
-                clash.save(update_fields=["position", "raw_item"])
+                clash.search_result_date = result.search_result_date
+                clash.save(update_fields=["position", "raw_item", "search_result_date"])
             result.delete()
             continue
         result.article = keeper

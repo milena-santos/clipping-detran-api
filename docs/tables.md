@@ -76,7 +76,6 @@ Catálogo. Uma linha por URL canônica. Ver [articles.md](articles.md).
 | `source_name`         | Veículo ou órgão, como veio na busca. Não vazio. |
 | `url`                 | URL original recebida.                           |
 | `canonical_url`       | Única. Chave de deduplicação.                    |
-| `published_at`        | Publicação em UTC, ou vazio. Índice.             |
 | `first_discovered_at` | Preenchido uma vez, no insert. Índice.           |
 
 ## `search_results`
@@ -89,6 +88,7 @@ Vínculo entre uma execução e uma notícia. O par `search_run_id` + `article_i
 | `search_run_id` | Execução.                                                                  |
 | `article_id`    | Notícia.                                                                   |
 | `position`      | Posição na resposta do provedor.                                           |
+| `search_result_date` | Dia indicado na busca, ou vazio. Índice. |
 | `raw_item`      | Item cru, inclusive o trecho do buscador. Esse trecho não entra no resumo. |
 
 ## `article_texts`
@@ -139,6 +139,7 @@ Uma rodada completa (coleta e depois resumo). Criada no disparo manual ou no hor
 | `id`             | UUID. Chave primária. Exposto na API de progresso.                                             |
 | `status`         | `pending`, `running`, `succeeded`, `partial`, `failed` ou `no_active_queries`. |
 | `phase`          | `queued`, `collecting`, `summarizing` ou `done`.                                               |
+| `requested_date` | Dia civil solicitado para a rodada manual. Vazio com a janela padrão. |
 | `started_at`     | Início efetivo no worker. Vazio enquanto só enfileirada.                                       |
 | `finished_at`    | Fim da rodada. Vazio enquanto corre.                                                           |
 | `error`          | Falha que encerrou a rodada, quando `failed`.                                                  |

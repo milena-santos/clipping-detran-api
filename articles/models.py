@@ -9,7 +9,6 @@ class Article(models.Model):
     source_name = models.TextField()
     url = models.TextField()
     canonical_url = models.TextField(unique=True)
-    published_at = models.DateTimeField(null=True, blank=True, db_index=True)
     first_discovered_at = models.DateTimeField(db_index=True)
 
     class Meta:

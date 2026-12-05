@@ -64,7 +64,6 @@ class CollectTests(TestCase):
         article = Article.objects.get()
         self.assertEqual(article.canonical_url, "https://example.com/a")
         self.assertEqual(article.url, ITEM["link"])
-        self.assertIsNone(article.published_at)
         self.assertEqual(article.first_discovered_at, self.now)
         result = SearchResult.objects.get()
         self.assertEqual(result.search_run_id, run.id)

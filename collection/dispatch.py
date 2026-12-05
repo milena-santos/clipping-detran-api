@@ -15,7 +15,7 @@ RETRY_DELAY = timedelta(minutes=1)
 BATCH_SIZE = 100
 
 
-def request_manual_collection(subject_ids=None):
+def request_manual_collection(subject_ids=None, requested_date=None):
     subject_ids = subject_ids or []
     with transaction.atomic():
         # Serialize check-and-create across API processes, even before the first job exists.
@@ -25,13 +25,16 @@ def request_manual_collection(subject_ids=None):
             CollectionJob.objects.filter(
                 scheduled_for__isnull=True,
                 subject_ids=subject_ids,
+                requested_date=requested_date,
                 status__in=[CollectionJob.Status.PENDING, CollectionJob.Status.RUNNING],
             )
             .order_by(F("started_at").asc(nulls_last=True), "pk")
             .first()
         )
         if job is None:
-            job = CollectionJob.objects.create(subject_ids=subject_ids)
+            job = CollectionJob.objects.create(
+                subject_ids=subject_ids, requested_date=requested_date
+            )
         transaction.on_commit(lambda: publish_pending(job.pk))
     return job
 

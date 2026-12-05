@@ -4,7 +4,6 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request
 
 from summarization.public_http import INVALID_ARTICLE_URL, BlockedDestination, urlopen
-from summarization.published import page_published_at
 
 SKIP = {"script", "style", "nav", "header", "footer", "form"}
 USER_AGENT = (
@@ -20,11 +19,10 @@ class ReadFailure(Exception):
 
 
 class Reading:
-    def __init__(self, status, body, error, published_at=None, canonical_href=None):
+    def __init__(self, status, body, error, canonical_href=None):
         self.status = status
         self.body = body
         self.error = error
-        self.published_at = published_at
         self.canonical_href = canonical_href
 
 
@@ -36,15 +34,10 @@ class Document(HTMLParser):
         self.title_parts = []
         self.in_title = False
         self.canonical_href = ""
-        self.jsonld_blocks = []
-        self.jsonld_parts = []
-        self.in_jsonld = False
 
     def handle_starttag(self, tag, attrs):
         if tag == "link":
             note_link(self, dict(attrs))
-        if tag == "script":
-            self.in_jsonld = jsonld_type(attrs)
         if tag in VOID:
             return
         self.stack.append(tag)
@@ -56,8 +49,6 @@ class Document(HTMLParser):
             note_link(self, dict(attrs))
 
     def handle_endtag(self, tag):
-        if tag == "script":
-            flush_jsonld(self)
         if tag == "title":
             self.in_title = False
         while self.stack:
@@ -67,9 +58,6 @@ class Document(HTMLParser):
             self.stack.pop()
 
     def handle_data(self, data):
-        if self.in_jsonld:
-            self.jsonld_parts.append(data)
-            return
         if self.in_title:
             self.title_parts.append(data)
             return
@@ -102,28 +90,6 @@ def canonical_rel(rel):
     return False
 
 
-def jsonld_type(attrs):
-    for key, value in attrs:
-        if key.lower() != "type":
-            continue
-        if value is None:
-            return False
-        return value.lower().split(";", 1)[0].strip() == "application/ld+json"
-    return False
-
-
-def flush_jsonld(document):
-    if not document.in_jsonld:
-        document.jsonld_parts = []
-        return
-    document.in_jsonld = False
-    block = "".join(document.jsonld_parts).strip()
-    document.jsonld_parts = []
-    if block == "":
-        return
-    document.jsonld_blocks.append(block)
-
-
 def skipped(stack):
     for tag in stack:
         if tag in SKIP:
@@ -149,12 +115,11 @@ def read_page(url, title):
         return unavailable("Response is not HTML.")
     document = Document()
     document.feed(decode(raw, content_type))
-    published = page_published_at(document)
     href = document.canonical_href or None
     body = page_text(document, title)
     if body == "":
-        return unavailable("Page has no article text.", published, href)
-    return extracted(body, published, href)
+        return unavailable("Page has no article text.", href)
+    return extracted(body, href)
 
 
 def fetch(url):
@@ -263,9 +228,9 @@ def pending(error):
     return Reading("pending", "", error)
 
 
-def unavailable(error, published_at=None, canonical_href=None):
-    return Reading("unavailable", "", error, published_at, canonical_href)
+def unavailable(error, canonical_href=None):
+    return Reading("unavailable", "", error, canonical_href)
 
 
-def extracted(body, published_at=None, canonical_href=None):
-    return Reading("extracted", body, "", published_at, canonical_href)
+def extracted(body, canonical_href=None):
+    return Reading("extracted", body, "", canonical_href)

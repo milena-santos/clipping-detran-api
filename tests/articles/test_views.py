@@ -17,7 +17,6 @@ def article(**overrides):
         "source_name": "Veículo de exemplo",
         "url": "https://example.com/noticia",
         "canonical_url": "https://example.com/noticia",
-        "published_at": datetime(2026, 12, 3, 1, 30, tzinfo=UTC),
         "first_discovered_at": datetime(2026, 12, 3, 14, 0, tzinfo=UTC),
     }
     values.update(overrides)
@@ -44,7 +43,6 @@ class ArticleListTests(TestCase):
         self.assertEqual(body["title"], created.title)
         self.assertEqual(body["source_name"], created.source_name)
         self.assertEqual(body["url"], created.url)
-        self.assertEqual(body["published_at"], "2026-12-03T01:30:00Z")
         self.assertEqual(body["first_discovered_at"], "2026-12-03T14:00:00Z")
         self.assertIsNone(body["summary"])
         self.assertEqual(body["summary_status"], "pending")
@@ -79,25 +77,6 @@ class ArticleListTests(TestCase):
         ids = response_article_ids(response)
         self.assertEqual(ids, [str(same_day.id)])
         self.assertNotIn(str(late_previous_day.id), ids)
-
-    def test_published_on_skips_an_article_without_a_publication_date(self):
-        undated = article(
-            canonical_url="https://example.com/undated",
-            url="https://example.com/undated",
-            published_at=None,
-        )
-        dated = article(
-            canonical_url="https://example.com/dated",
-            url="https://example.com/dated",
-            published_at=datetime(2026, 12, 3, 1, 30, tzinfo=UTC),
-        )
-        filtered = self.client.get("/api/v1/articles/?published_on=2026-12-02")
-        filtered_ids = response_article_ids(filtered)
-        self.assertEqual(filtered_ids, [str(dated.id)])
-        self.assertNotIn(str(undated.id), filtered_ids)
-        unfiltered = self.client.get("/api/v1/articles/")
-        unfiltered_ids = response_article_ids(unfiltered)
-        self.assertIn(str(undated.id), unfiltered_ids)
 
     def test_pending_summary_status_keeps_the_article(self):
         created = article()

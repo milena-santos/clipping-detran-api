@@ -26,7 +26,7 @@ Configure as credenciais S3, o endpoint, o bucket e o prefixo por ambiente no Do
 | Staging | `staging` | 3001 | 8000 |
 | Produção | `main` | 3002 | 8001 |
 
-Fluxo Git: feature → **PR para `staging`** (CI em `pull_request.branches`) → merge dispara deploy stg → **PR `staging` → `main`** → prod. Não use shell ad hoc para criar branch de ambiente; `staging`/`main` já existem no remoto e o Actions só reage a essas bases.
+Fluxo Git: push em feature dispara **PR automático para `staging`** (`auto-pr-staging.yml` + body em `pr-staging.template.yml`; CI em `pull_request.branches`) → merge dispara deploy stg e apaga a branch da feature (`cleanup-merged-branch.yml`, exceto `main`/`staging`) → **PR `staging` → `main`** → prod. Não use shell ad hoc para criar branch de ambiente; `staging`/`main` já existem no remoto.
 
 As portas locais escutam em `127.0.0.1` da VPS por padrão. No Dokploy, aponte o domínio HTTPS da API para o serviço `web` na porta interna 8000. Use um projeto Compose e volumes distintos por ambiente. Os domínios nos arquivos de referência são exemplos. [Domínios no Dokploy](https://docs.dokploy.com/docs/core/docker-compose/domains)
 
@@ -42,10 +42,18 @@ As portas locais escutam em `127.0.0.1` da VPS por padrão. No Dokploy, aponte o
 
 ## Publicação e verificação
 
-O CI roda lint, auditoria de dependências e testes com cobertura mínima de 90%. Após um push aprovado, publica a imagem e o workflow Deploy solicita a atualização ao Dokploy. O workflow Release cria uma release no GitHub. A branch `main` precisa conter os workflows de deploy para receber o evento `workflow_run`.
+O CI roda lint, auditoria de dependências e testes com cobertura mínima de 90%. Após um push aprovado, publica a imagem e o workflow Deploy solicita a atualização ao Dokploy. Push em `main` dispara o workflow Release (tag + GitHub Release com notes geradas). A branch `main` precisa conter os workflows de deploy para receber o evento `workflow_run`.
 
 Confira no Dokploy a conclusão do deploy, o estado dos seis serviços (`redis`, `postgres`, `web`, `worker`, `beat`, `backup`) e os logs de migração. A resposta da chamada de deploy confirma o disparo. Para validar a API pública, confira que `GET /api/v1/articles/` responde 401 sem token, que o front consegue entrar pela origem cadastrada e que uma busca de teste no staging sai da fila. Para checar o worker, execute `celery -A config inspect ping` no serviço `worker`. Os comandos de desenvolvimento local estão em [operations.md](operations.md).
 
+
+### Migração das datas do clipping
+
+Publique a API e o worker na mesma versão antes da interface que consome os novos campos. Confira no log do serviço `web` a aplicação de `articles.0003` e de `collection.0011` a `collection.0013`.
+
+A migração `articles.0003` remove a data extraída da página. A `collection.0011` aproveita as datas utilizáveis nos resultados históricos. As duas migrações seguintes renomeiam os campos até o contrato final `requested_date` e `search_result_date`, preservando os valores existentes.
+
+Em staging, valide uma busca retroativa, o filtro do dia e o acesso aos resultados completos da rodada.
 
 ### Primeira publicação
 
