@@ -6,4 +6,4 @@ A especificação começa em [docs/system.md](docs/system.md). A ordem de constr
 
 O projeto Django está em `config/`. O banco é PostgreSQL. Os horários ficam em UTC e o dia civil é `America/Sao_Paulo`.
 
-Branches: `staging` e `main` (prod). CI testa em PR/push e publica a imagem em GHCR no push dessas branches. Deploy na VPS pelo Dokploy em [docs/deployment.md](docs/deployment.md).
+Branches: `staging` e `main` (prod). Abra PR da feature **para `staging`**; depois `staging` → `main` pra prod. CI (`.github/workflows`) roda em PR/push dessas bases e publica GHCR no push. Deploy: [docs/deployment.md](docs/deployment.md).

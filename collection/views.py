@@ -11,9 +11,9 @@ from collection.serializers import (
     CollectionRunSerializer,
     CollectionScheduleSerializer,
     JobProgressQuerySerializer,
-    SearchQueryActiveSerializer,
     SearchQueryCreateSerializer,
     SearchQuerySerializer,
+    SearchQueryUpdateSerializer,
 )
 
 COLLECTION_ACCEPTED_MESSAGE = (
@@ -38,7 +38,7 @@ class SearchQueryListView(ListCreateAPIView):
 
 class SearchQueryActiveView(UpdateAPIView):
     queryset = SearchQuery.objects.all()
-    serializer_class = SearchQueryActiveSerializer
+    serializer_class = SearchQueryUpdateSerializer
     http_method_names = ["patch"]
 
     def patch(self, request, *args, **kwargs):
@@ -53,13 +53,17 @@ class CollectionRunView(APIView):
     def post(self, request):
         serializer = CollectionRunSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        job = request_manual_collection(serializer.validated_data.get("subject_ids"))
+        job = request_manual_collection(
+            serializer.validated_data.get("subject_ids"),
+            serializer.validated_data.get("requested_date"),
+        )
         return Response(
             {
                 "id": str(job.id),
                 "status": job.status,
                 "phase": job.phase,
                 "subject_ids": job.subject_ids,
+                "requested_date": job.requested_date,
                 "message": COLLECTION_ACCEPTED_MESSAGE.replace("{id}", str(job.id)),
             },
             status=status.HTTP_202_ACCEPTED,
@@ -86,3 +90,6 @@ class CollectionScheduleView(APIView):
     def patch(self, request):
         schedule = CollectionSchedule.load()
         serializer = CollectionScheduleSerializer(schedule, data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)

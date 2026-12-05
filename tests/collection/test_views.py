@@ -3,7 +3,7 @@ from unittest.mock import MagicMock, patch
 
 from django.test import TestCase
 
-from collection.models import CollectionJob, CollectionSchedule, SearchQuery
+from collection.models import CollectionJob, CollectionSchedule, SearchQuery, SearchSubject
 from tests.api import authenticated_client
 from tests.collection.fixtures import search_query
 
@@ -21,6 +21,7 @@ class SearchQueryApiTests(TestCase):
                 "id": str(self.query.pk),
                 "term": "Detran-MG",
                 "active": True,
+                "verify_mention": True,
                 "subject": str(self.query.subject_id),
                 "provider": "serpapi",
                 "lookback_days": 7,
@@ -39,7 +40,18 @@ class SearchQueryApiTests(TestCase):
         self.query.refresh_from_db()
         self.assertEqual(self.query.active, False)
 
-    def test_rejects_a_patch_without_active(self):
+    def test_updates_mention_eligibility_without_disabling_search(self):
+        response = self.client.patch(
+            f"/api/v1/search-queries/{self.query.pk}/",
+            {"verify_mention": False},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.query.refresh_from_db()
+        self.assertTrue(self.query.active)
+        self.assertFalse(self.query.verify_mention)
+
+    def test_rejects_a_patch_without_settings(self):
         response = self.client.patch(
             f"/api/v1/search-queries/{self.query.id}/",
             {},
@@ -60,6 +72,18 @@ class SearchQueryApiTests(TestCase):
         self.assertEqual(body["provider"], "serpapi")
         self.assertEqual(body["lookback_days"], 7)
         self.assertTrue(SearchQuery.objects.filter(term="Detran mineiro").exists())
+
+    def test_uses_the_registered_subject_name_to_set_mention_eligibility(self):
+        subject = SearchSubject.objects.create(name="Procon-SP")
+        for term, expected in (("Procon", False), ("Procon SP", True), ("Procon paulista", True)):
+            with self.subTest(term=term):
+                response = self.client.post(
+                    "/api/v1/search-queries/",
+                    {"subject": str(subject.pk), "term": term},
+                    format="json",
+                )
+                self.assertEqual(response.status_code, 201)
+                self.assertEqual(response.json()["verify_mention"], expected)
 
     def test_rejects_duplicate_term(self):
         response = self.client.post(

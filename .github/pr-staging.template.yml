@@ -1,0 +1,8 @@
+base: staging
+body: |
+  ## Summary
+  __SUMMARY__
+
+  ## Test plan
+  - [ ] CI verde nesta PR
+  - [ ] Smoke em staging após o merge

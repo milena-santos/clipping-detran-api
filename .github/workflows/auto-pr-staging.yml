@@ -1,0 +1,71 @@
+name: Auto PR to staging
+
+on:
+  push:
+    branches-ignore:
+      - main
+      - staging
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: auto-pr-staging-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  open-pr:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Open or reuse PR to staging
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ github.ref_name }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          set -euo pipefail
+          EXISTING="$(gh pr list --head "$BRANCH" --base staging --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$EXISTING" ]; then
+            echo "PR #$EXISTING already open for $BRANCH -> staging"
+            exit 0
+          fi
+
+          TITLE="$(printf '%s\n' "$COMMIT_MSG" | head -n 1)"
+          if [ -z "$TITLE" ]; then
+            TITLE="$BRANCH"
+          fi
+
+          git fetch origin staging --depth=50
+          SUMMARY="$(git log --reverse --pretty='- %s' "origin/staging..HEAD" | head -n 20)"
+          if [ -z "$SUMMARY" ]; then
+            SUMMARY="- $TITLE"
+          fi
+
+          TEMPLATE=".github/pr-staging.template.yml"
+          BASE="$(awk -F': *' '/^base:/{print $2; exit}' "$TEMPLATE")"
+          export SUMMARY
+          awk '
+            BEGIN { in_body = 0 }
+            /^body: *\|/ { in_body = 1; next }
+            in_body && /^[^ \t]/ && $0 !~ /^body:/ { in_body = 0 }
+            in_body {
+              line = $0
+              sub(/^  /, "", line)
+              if (line == "__SUMMARY__") {
+                print ENVIRON["SUMMARY"]
+              } else {
+                print line
+              }
+            }
+          ' "$TEMPLATE" > /tmp/pr-body.md
+
+          gh pr create \
+            --base "$BASE" \
+            --head "$BRANCH" \
+            --title "$TITLE" \
+            --body-file /tmp/pr-body.md

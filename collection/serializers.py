@@ -1,4 +1,5 @@
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 from rest_framework import serializers
 
 from collection.models import (
@@ -9,6 +10,8 @@ from collection.models import (
     SearchQuery,
     SearchSubject,
 )
+from collection.verification import default_mention_verification
+from collection.window import SAO_PAULO
 
 SCHEDULE_TIMEZONE = "America/Sao_Paulo"
 
@@ -16,7 +19,7 @@ SCHEDULE_TIMEZONE = "America/Sao_Paulo"
 class SearchQuerySerializer(serializers.ModelSerializer):
     class Meta:
         model = SearchQuery
-        fields = ("id", "subject", "term", "provider", "lookback_days", "active")
+        fields = ("id", "subject", "term", "provider", "lookback_days", "active", "verify_mention")
 
 
 def validate_search_term(value):
@@ -29,12 +32,16 @@ def validate_search_term(value):
 class SearchQueryCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = SearchQuery
-        fields = ("subject", "term")
+        fields = ("subject", "term", "verify_mention")
 
     def validate_term(self, value):
         return validate_search_term(value)
 
     def create(self, validated_data):
+        validated_data.setdefault(
+            "verify_mention",
+            default_mention_verification(validated_data["subject"], validated_data["term"]),
+        )
         try:
             with transaction.atomic():
                 return SearchQuery.objects.create(
@@ -45,6 +52,13 @@ class SearchQueryCreateSerializer(serializers.ModelSerializer):
 
 
 class CollectionRunSerializer(serializers.Serializer):
+    requested_date = serializers.DateField(required=False)
+
+    def validate_requested_date(self, value):
+        if value > timezone.localdate(timezone=SAO_PAULO):
+            raise serializers.ValidationError("Search date cannot be in the future.")
+        return value
+
     subject_ids = serializers.ListField(
         child=serializers.UUIDField(), min_length=1, max_length=50, required=False
     )
@@ -64,10 +78,18 @@ class JobProgressQuerySerializer(serializers.Serializer):
     after_event = serializers.IntegerField(min_value=0, required=False)
 
 
-class SearchQueryActiveSerializer(serializers.ModelSerializer):
+class SearchQueryUpdateSerializer(serializers.ModelSerializer):
+    active = serializers.BooleanField(required=False)
+    verify_mention = serializers.BooleanField(required=False)
+
     class Meta:
         model = SearchQuery
-        fields = ("active",)
+        fields = ("active", "verify_mention")
+
+    def validate(self, attrs):
+        if not attrs:
+            raise serializers.ValidationError("Provide active or verify_mention.")
+        return attrs
 
 
 class CollectionScheduleSerializer(serializers.ModelSerializer):
@@ -121,6 +143,7 @@ class CollectionJobSerializer(serializers.ModelSerializer):
             "id",
             "status",
             "phase",
+            "requested_date",
             "started_at",
             "finished_at",
             "error",

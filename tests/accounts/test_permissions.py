@@ -15,6 +15,9 @@ class ResourceAuthTests(TestCase):
             ("get", "/api/v1/collections/00000000-0000-4000-8000-000000000000/"),
             ("get", "/api/v1/collection-schedule/"),
             ("post", "/api/v1/auth/logout/"),
+            ("get", "/api/v1/auth/me/"),
+            ("patch", "/api/v1/auth/me/"),
+            ("post", "/api/v1/auth/me/password/"),
         ]
         for method, path in paths:
             with self.subTest(path=path):
