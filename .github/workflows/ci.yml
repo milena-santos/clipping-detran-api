@@ -111,3 +111,39 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+
+  open-production-pr:
+    name: Open production promotion PR
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    concurrency:
+      group: promote-staging-to-main
+      cancel-in-progress: false
+    steps:
+      - name: Open or reuse PR from staging to main
+        env:
+          GH_TOKEN: ${{ secrets.PROMOTION_PR_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          STAGING_SHA="$(gh api "repos/$GITHUB_REPOSITORY/branches/staging" --jq .commit.sha)"
+          if [ "$STAGING_SHA" != "$GITHUB_SHA" ]; then
+            echo "A newer staging commit is waiting for CI."
+            exit 0
+          fi
+          AHEAD="$(gh api "repos/$GITHUB_REPOSITORY/compare/main...staging" --jq .ahead_by)"
+          if [ "$AHEAD" -eq 0 ]; then
+            echo "Staging has no changes to promote."
+            exit 0
+          fi
+          EXISTING="$(gh pr list --repo "$GITHUB_REPOSITORY" --base main --head staging --state open --json url --jq '.[0].url // empty')"
+          if [ -n "$EXISTING" ]; then
+            echo "Production promotion PR: $EXISTING"
+            exit 0
+          fi
+          gh pr create --repo "$GITHUB_REPOSITORY" --base main --head staging \
+            --title "Promote staging to production" \
+            --body "Staging passed CI and its container image was published. Merging into main triggers the production release and deployment workflows."
