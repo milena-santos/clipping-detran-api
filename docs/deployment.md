@@ -26,7 +26,7 @@ Configure as credenciais S3, o endpoint, o bucket e o prefixo por ambiente no Do
 | Staging | `staging` | 3001 | 8000 |
 | Produção | `main` | 3002 | 8001 |
 
-Fluxo Git: feature → **PR para `staging`** (CI em `pull_request.branches`) → merge dispara deploy stg → **PR `staging` → `main`** → prod. Não use shell ad hoc para criar branch de ambiente; `staging`/`main` já existem no remoto e o Actions só reage a essas bases.
+Fluxo Git: push em feature dispara **PR automático para `staging`** (`auto-pr-staging.yml`; CI em `pull_request.branches`) → merge dispara deploy stg e apaga a branch da feature (`cleanup-merged-branch.yml`, exceto `main`/`staging`) → **PR `staging` → `main`** → prod. Não use shell ad hoc para criar branch de ambiente; `staging`/`main` já existem no remoto.
 
 As portas locais escutam em `127.0.0.1` da VPS por padrão. No Dokploy, aponte o domínio HTTPS da API para o serviço `web` na porta interna 8000. Use um projeto Compose e volumes distintos por ambiente. Os domínios nos arquivos de referência são exemplos. [Domínios no Dokploy](https://docs.dokploy.com/docs/core/docker-compose/domains)
 

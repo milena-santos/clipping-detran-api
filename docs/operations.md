@@ -58,6 +58,8 @@ Para implantar staging ou produção, consulte [deployment.md](deployment.md).
 
 GitHub Actions (`.github/workflows/ci.yml`):
 
+- **Push** em feature (≠ `main`/`staging`): abre PR automático para `staging`.
+- **PR mergeada** (head ≠ `main`/`staging`): apaga a branch remota.
 - **PR e push** em `main` / `staging`: roda `python manage.py test` com Postgres de serviço.
 - **Push** em `main` / `staging`: depois dos testes, builda e publica a imagem em `ghcr.io/<owner>/<repo>` (tags da branch, do SHA; `latest` só em `main`).
 
