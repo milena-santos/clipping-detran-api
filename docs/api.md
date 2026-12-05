@@ -35,7 +35,9 @@ POST /api/v1/search-queries/
 PATCH /api/v1/search-queries/{id}/
 ```
 
-Lista as consultas de busca com seus respectivos assuntos. `POST` recebe `{"subject":"<uuid>","term":"IPVA Minas Gerais"}` e cria o termo ativo, com SerpApi e janela de sete dias. Termos repetidos dentro do mesmo assunto retornam 400. `PATCH` só altera `active`, que controla as próximas buscas e preserva os vínculos do histórico.
+Lista as consultas com seus assuntos. `POST` recebe `subject`, `term` e, opcionalmente, `verify_mention`. A consulta é criada ativa, com SerpApi e janela de sete dias. Termos repetidos dentro do mesmo assunto retornam 400.
+
+`PATCH` aceita `active` para controlar as próximas buscas e `verify_mention` para controlar se o termo confirma menção. É possível manter um termo amplo ativo para encontrar resultados e desmarcá-lo na verificação. A configuração preserva os vínculos do histórico.
 
 | Rota | Contrato |
 | --- | --- |
@@ -68,7 +70,9 @@ Sem `published_on`, a matéria sem data de publicação continua na lista. O rel
 
 Ordenação padrão: `first_discovered_at` decrescente. Tamanho de página: 20. Teto: 100.
 
-`mention_status` compara título e corpo extraído com os termos aprovados do assunto, inclusive os que deixaram de participar das próximas buscas. A comparação ignora caixa e trata pontuação e espaços como separadores de palavras. `matched` indica uma menção, mesmo de passagem. `not_matched` indica que havia corpo e nenhum termo correspondeu. `unverified` indica falta de corpo suficiente para confirmar ou, na visão geral da API sem assunto, ausência de termos vinculados. Sem `subject_id`, uma menção em qualquer assunto que encontrou a matéria conta como `matched`. O front envia o assunto escolhido nas duas visões.
+`mention_status` compara o título e o corpo extraído com as variantes do assunto habilitadas em `verify_mention`, inclusive se a busca pelo termo estiver desativada. As palavras da variante precisam estar juntas e na mesma ordem. A comparação ignora caixa e aceita espaços, barras e hífens entre palavras. `matched` indica menção explícita. `not_matched` indica que havia corpo e termos de verificação, sem correspondência. `unverified` indica ausência de corpo utilizável ou de termos elegíveis. Sem `subject_id`, a API considera os assuntos que encontraram a matéria.
+
+`mention_evidence` contém o trecho literal encontrado e a localização (`title` ou `body`). A API prioriza o título e retorna `null` quando não há evidência.
 
 ```json
 {
@@ -80,7 +84,8 @@ Ordenação padrão: `first_discovered_at` decrescente. Tamanho de página: 20. 
   "first_discovered_at": "2026-12-03T14:00:00Z",
   "summary": null,
   "summary_status": "pending",
-  "mention_status": "matched"
+  "mention_status": "matched",
+  "mention_evidence": {"text": "Detran-MG", "location": "title"}
 }
 ```
 

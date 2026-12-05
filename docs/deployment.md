@@ -9,10 +9,15 @@ O backend mantém os dados e executa as buscas e os resumos. O navegador chega �
 | `beat` | Verifica a agenda, recupera publicações pendentes e agenda a atualização dos ícones. Use uma instância por ambiente. |
 | `postgres` | Guarda notícias, consultas, resumos, agenda e histórico de autenticação no volume `postgres_data`. |
 | `redis` | Atende o broker e o backend de resultados do Celery. Usa o volume `redis_data`. |
+| `backup` | Cria dumps do PostgreSQL e envia ao R2 quando o endpoint e as credenciais S3 estão configurados. |
 
 O Compose só inicia a API quando Redis e Postgres estão prontos. Worker e Beat esperam a porta do Gunicorn abrir após as migrações. Preserve os volumes e faça backup do PostgreSQL antes de implantar migrações em produção.
 
 O worker inicia com dois processos. Ajuste `CELERY_WORKER_CONCURRENCY` no Dokploy de acordo com a capacidade da VPS.
+
+## Backup no Cloudflare R2
+
+Configure as credenciais S3, o endpoint, o bucket e o prefixo por ambiente no Dokploy. O backup roda ao iniciar e depois a cada 24 h por padrão. Configure a expiração após 30 dias na Cloudflare para o prefixo `postgres/` e valide a restauração em um banco separado. Veja os [detalhes do backup](../infra/README.md#backup-postgresql-no-r2).
 
 ## Ambientes
 
@@ -20,6 +25,8 @@ O worker inicia com dois processos. Ajuste `CELERY_WORKER_CONCURRENCY` no Dokplo
 | --- | --- | --- | --- |
 | Staging | `staging` | 3001 | 8000 |
 | Produção | `main` | 3002 | 8001 |
+
+Fluxo Git: feature → **PR para `staging`** (CI em `pull_request.branches`) → merge dispara deploy stg → **PR `staging` → `main`** → prod. Não use shell ad hoc para criar branch de ambiente; `staging`/`main` já existem no remoto e o Actions só reage a essas bases.
 
 As portas locais escutam em `127.0.0.1` da VPS por padrão. No Dokploy, aponte o domínio HTTPS da API para o serviço `web` na porta interna 8000. Use um projeto Compose e volumes distintos por ambiente. Os domínios nos arquivos de referência são exemplos. [Domínios no Dokploy](https://docs.dokploy.com/docs/core/docker-compose/domains)
 
@@ -37,4 +44,13 @@ As portas locais escutam em `127.0.0.1` da VPS por padrão. No Dokploy, aponte o
 
 O CI roda lint, auditoria de dependências e testes com cobertura mínima de 90%. Após um push aprovado, publica a imagem e o workflow Deploy solicita a atualização ao Dokploy. O workflow Release cria uma release no GitHub. A branch `main` precisa conter os workflows de deploy para receber o evento `workflow_run`.
 
-Confira no Dokploy a conclusão do deploy, o estado dos cinco serviços e os logs de migração. A resposta da chamada de deploy confirma o disparo. Para validar a API pública, confira que `GET /api/v1/articles/` responde 401 sem token, que o front consegue entrar pela origem cadastrada e que uma busca de teste no staging sai da fila. Para checar o worker, execute `celery -A config inspect ping` no serviço `worker`. Os comandos de desenvolvimento local estão em [operations.md](operations.md).
+Confira no Dokploy a conclusão do deploy, o estado dos seis serviços (`redis`, `postgres`, `web`, `worker`, `beat`, `backup`) e os logs de migração. A resposta da chamada de deploy confirma o disparo. Para validar a API pública, confira que `GET /api/v1/articles/` responde 401 sem token, que o front consegue entrar pela origem cadastrada e que uma busca de teste no staging sai da fila. Para checar o worker, execute `celery -A config inspect ping` no serviço `worker`. Os comandos de desenvolvimento local estão em [operations.md](operations.md).
+
+
+### Primeira publicação
+
+Promova primeiro a branch de trabalho para `staging`. A imagem privada da API só fica disponível quando o job `build` da CI publica a tag no GHCR. Cadastre no servidor do Dokploy credenciais GHCR com acesso de leitura ao pacote privado. No Compose **Raw**, cole a versão de `infra/compose.api.yml` da branch alvo. Quando esse arquivo mudar, atualize também o conteúdo Raw no painel. O workflow Deploy solicita o redeploy do conteúdo configurado.
+
+Configure o domínio HTTPS no serviço `web`, porta interna **8000**, e ajuste `ALLOWED_HOSTS` e `CORS_ALLOWED_ORIGINS` com os domínios reais do ambiente. Crie a primeira conta no terminal do serviço `web` com `python manage.py createsuperuser` se o banco estiver vazio. Confirme o login pelo front antes de promover para `main`.
+
+Publique a API antes da interface que exibe a evidência de menção. Confira a aplicação da migração `collection.0010_searchquery_verify_mention` no log de `web` e valide uma matéria com menção e outra sem menção em staging.

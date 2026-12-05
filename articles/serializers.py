@@ -38,6 +38,7 @@ class ArticleSerializer(serializers.ModelSerializer):
     summary_status = serializers.SerializerMethodField()
     summary_error = serializers.SerializerMethodField()
     mention_status = serializers.CharField(read_only=True)
+    mention_evidence = serializers.SerializerMethodField()
     source_icon = serializers.SerializerMethodField()
 
     class Meta:
@@ -55,7 +56,15 @@ class ArticleSerializer(serializers.ModelSerializer):
             "summary_status",
             "summary_error",
             "mention_status",
+            "mention_evidence",
         )
+
+    def get_mention_evidence(self, article):
+        if article.mention_in_title is not None:
+            return {"text": article.mention_in_title, "location": "title"}
+        if article.mention_in_body is not None:
+            return {"text": article.mention_in_body, "location": "body"}
+        return None
 
     def get_source_icon(self, article):
         icons = self.context.get("source_icons")

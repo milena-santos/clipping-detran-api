@@ -239,3 +239,6 @@ def complete_summary(body, expires_at, article, on_event):
             article,
             "summary_validate",
             "Response received. Validating the summary.",
+        )
+        return summary_text(response)
+    raise CompletionError("Groq rate limit persisted.")

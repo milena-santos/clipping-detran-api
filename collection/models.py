@@ -25,6 +25,7 @@ class SearchQuery(models.Model):
     provider = models.CharField(max_length=32)
     lookback_days = models.PositiveSmallIntegerField()
     active = models.BooleanField()
+    verify_mention = models.BooleanField(default=True)
     subject = models.ForeignKey(SearchSubject, on_delete=models.PROTECT, related_name="queries")
 
     class Meta:

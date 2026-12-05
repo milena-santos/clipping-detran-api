@@ -10,7 +10,9 @@ from tests.collection.fixtures import search_query
 class ArticleMentionTests(TestCase):
     def setUp(self):
         self.client, _, _ = authenticated_client()
-        self.detran = SearchSubject.objects.create(name="Detran")
+        self.detran = SearchSubject.objects.create(
+            name="Detran Minas Gerais", context="Minas Gerais"
+        )
         self.banana = SearchSubject.objects.create(name="Banana")
         self.detran_query = search_query("Detran MG", self.detran)
         self.banana_query = search_query("banana", self.banana)
@@ -46,8 +48,56 @@ class ArticleMentionTests(TestCase):
         self.link(item, self.detran_query)
         self.link(item, self.banana_query)
         self.assertEqual(self.list_rows(self.detran)["results"][0]["mention_status"], "matched")
+        self.assertEqual(
+            self.list_rows(self.detran)["results"][0]["mention_evidence"],
+            {"text": "Detran mineiro", "location": "body"},
+        )
         self.assertEqual(self.list_rows(self.banana)["results"][0]["mention_status"], "not_matched")
         self.assertEqual(self.list_rows(self.banana, "matched")["count"], 0)
+
+    def test_broad_search_term_does_not_confirm_a_mention_in_another_state(self):
+        response = self.client.post(
+            "/api/v1/search-queries/",
+            {"subject": str(self.detran.pk), "term": "Detran"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201)
+        broad = self.detran.queries.get(term="Detran")
+        self.assertFalse(broad.verify_mention)
+        sp = self.create_article(
+            "detran-sp", "Detran-SP anuncia calendário", "O Detran de São Paulo divulgou as datas."
+        )
+        mg = self.create_article("detran-mg", "Detran/MG anuncia calendário")
+        self.link(sp, broad)
+        self.link(mg, broad)
+
+        matched = self.list_rows(self.detran, "matched")["results"][0]
+        unmatched = self.list_rows(self.detran, "not_matched")["results"][0]
+        self.assertEqual(matched["id"], str(mg.pk))
+        self.assertEqual(matched["mention_evidence"], {"text": "Detran/MG", "location": "title"})
+        self.assertEqual(unmatched["id"], str(sp.pk))
+        self.assertIsNone(unmatched["mention_evidence"])
+        self.assertTrue(broad.active)
+
+    def test_does_not_join_fragments_across_a_sentence_or_other_words(self):
+        item = self.create_article(
+            "separate",
+            "Detran. MG ficará de fora.",
+            "O Detran de São Paulo recebe motoristas de MG.",
+        )
+        self.link(item, self.detran_query)
+
+        result = self.list_rows(self.detran, "not_matched")["results"][0]
+        self.assertEqual(result["id"], str(item.pk))
+        self.assertIsNone(result["mention_evidence"])
+
+    def test_subject_without_verification_terms_stays_unverified(self):
+        subject = SearchSubject.objects.create(name="Mobilidade")
+        broad = search_query("Mobilidade", subject, verify_mention=False)
+        item = self.create_article("transport", "Mobilidade", "Discussões sobre mobilidade.")
+        self.link(item, broad)
+
+        self.assertEqual(self.list_rows(subject, "unverified")["count"], 1)
 
     def test_matches_only_approved_terms_and_keeps_history(self):
         matched = self.create_article("banana", "Bananas maduras")

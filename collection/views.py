@@ -11,9 +11,9 @@ from collection.serializers import (
     CollectionRunSerializer,
     CollectionScheduleSerializer,
     JobProgressQuerySerializer,
-    SearchQueryActiveSerializer,
     SearchQueryCreateSerializer,
     SearchQuerySerializer,
+    SearchQueryUpdateSerializer,
 )
 
 COLLECTION_ACCEPTED_MESSAGE = (
@@ -38,7 +38,7 @@ class SearchQueryListView(ListCreateAPIView):
 
 class SearchQueryActiveView(UpdateAPIView):
     queryset = SearchQuery.objects.all()
-    serializer_class = SearchQueryActiveSerializer
+    serializer_class = SearchQueryUpdateSerializer
     http_method_names = ["patch"]
 
     def patch(self, request, *args, **kwargs):
@@ -86,3 +86,6 @@ class CollectionScheduleView(APIView):
     def patch(self, request):
         schedule = CollectionSchedule.load()
         serializer = CollectionScheduleSerializer(schedule, data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)

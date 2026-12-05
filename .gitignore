@@ -3,6 +3,8 @@
 __pycache__/
 *.py[cod]
 .env
+.coverage
+coverage.xml
 celerybeat-schedule
 celerybeat-schedule-shm
 celerybeat-schedule-wal
