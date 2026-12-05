@@ -8,6 +8,7 @@ from rest_framework.views import APIView
 from collection.models import SearchQuery, SearchSubject
 from collection.serializers import SearchQuerySerializer, validate_search_term
 from collection.suggestions import MAX_TERMS, suggest_terms
+from collection.verification import default_mention_verification
 from llm.errors import CompletionError
 
 
@@ -38,7 +39,12 @@ class SubjectCreate(SubjectInput):
                 subject = SearchSubject.objects.create(**validated_data)
                 for term in terms:
                     SearchQuery.objects.create(
-                        subject=subject, term=term, provider="serpapi", lookback_days=7, active=True
+                        subject=subject,
+                        term=term,
+                        provider="serpapi",
+                        lookback_days=7,
+                        active=True,
+                        verify_mention=default_mention_verification(subject, term),
                     )
         except IntegrityError:
             raise serializers.ValidationError({"name": "This subject already exists."}) from None

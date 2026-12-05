@@ -50,6 +50,8 @@ A confirmação da data acontece na extração da página, junto com o texto usa
 
 ## Menção por assunto
 
-A API verifica o título e o corpo extraído com os termos aprovados do assunto selecionado. A matéria entra no assunto pelo vínculo com uma busca do grupo. Uma matéria compartilhada pode ter menção em um assunto e ficar sem menção em outro. A classificação reflete o texto e os termos disponíveis no momento da consulta.
+A API verifica o título e o corpo extraído com os termos do assunto selecionado que participam da verificação. Um termo amplo pode continuar ativo só para busca. Por padrão, um prefixo incompleto do nome do assunto não confirma menção. Se o nome tiver uma palavra e houver recorte, o nome sozinho também fica só na busca. A matéria entra no assunto pelo vínculo com uma busca do grupo. Uma matéria compartilhada pode ter menção em um assunto e ficar sem menção em outro. A classificação reflete o texto e a configuração dos termos no momento da consulta.
+
+Quando há correspondência, `mention_evidence` traz o trecho literal e a localização (`title` ou `body`). O título tem prioridade. As palavras da variante precisam aparecer juntas e na mesma ordem, admitindo espaços, barras e hífens entre elas. Pontuação de fim de frase interrompe a correspondência.
 
 O filtro atua só na listagem. A coleta, o histórico completo e o processamento dos resumos continuam incluindo todas as matérias. Os estados e o parâmetro de filtro estão em [api.md](api.md).

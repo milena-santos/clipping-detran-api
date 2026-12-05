@@ -9,19 +9,15 @@ O backend mantém os dados e executa as buscas e os resumos. O navegador chega �
 | `beat` | Verifica a agenda, recupera publicações pendentes e agenda a atualização dos ícones. Use uma instância por ambiente. |
 | `postgres` | Guarda notícias, consultas, resumos, agenda e histórico de autenticação no volume `postgres_data`. |
 | `redis` | Atende o broker e o backend de resultados do Celery. Usa o volume `redis_data`. |
-| `backup` | `pg_dump` diário → Cloudflare R2 (`clipping-detran-backups`). Sem o par S3 só loga skip. |
+| `backup` | Cria dumps do PostgreSQL e envia ao R2 quando o endpoint e as credenciais S3 estão configurados. |
 
 O Compose só inicia a API quando Redis e Postgres estão prontos. Worker e Beat esperam a porta do Gunicorn abrir após as migrações. Preserve os volumes e faça backup do PostgreSQL antes de implantar migrações em produção.
 
 O worker inicia com dois processos. Ajuste `CELERY_WORKER_CONCURRENCY` no Dokploy de acordo com a capacidade da VPS.
 
-## Backup (Cloudflare R2)
+## Backup no Cloudflare R2
 
-Dumps automáticos ficam no bucket R2 `clipping-detran-backups`, prefixo `postgres/`, retenção de 30 dias (lifecycle na Cloudflare). Detalhe operacional e envs: [infra/README.md](../infra/README.md#backup-postgresql--cloudflare-r2).
-
-No Dokploy, além de `SECRET_KEY` / Postgres / SerpAPI / Groq, cadastre `R2_ACCESS_KEY_ID` e `R2_SECRET_ACCESS_KEY` (token S3 do R2, não o API Token Bearer). `R2_ACCOUNT_ID`, `R2_BUCKET` e `R2_ENDPOINT` já têm valores de referência em `infra/env/dokploy.env.reference`.
-
-Validação: log `uploaded s3://…` no serviço `backup` e objeto visível no dashboard R2.
+Configure as credenciais S3, o endpoint, o bucket e o prefixo por ambiente no Dokploy. O backup roda ao iniciar e depois a cada 24 h por padrão. Configure a expiração após 30 dias na Cloudflare para o prefixo `postgres/` e valide a restauração em um banco separado. Veja os [detalhes do backup](../infra/README.md#backup-postgresql-no-r2).
 
 ## Ambientes
 
@@ -49,3 +45,12 @@ As portas locais escutam em `127.0.0.1` da VPS por padrão. No Dokploy, aponte o
 O CI roda lint, auditoria de dependências e testes com cobertura mínima de 90%. Após um push aprovado, publica a imagem e o workflow Deploy solicita a atualização ao Dokploy. O workflow Release cria uma release no GitHub. A branch `main` precisa conter os workflows de deploy para receber o evento `workflow_run`.
 
 Confira no Dokploy a conclusão do deploy, o estado dos seis serviços (`redis`, `postgres`, `web`, `worker`, `beat`, `backup`) e os logs de migração. A resposta da chamada de deploy confirma o disparo. Para validar a API pública, confira que `GET /api/v1/articles/` responde 401 sem token, que o front consegue entrar pela origem cadastrada e que uma busca de teste no staging sai da fila. Para checar o worker, execute `celery -A config inspect ping` no serviço `worker`. Os comandos de desenvolvimento local estão em [operations.md](operations.md).
+
+
+### Primeira publicação
+
+Promova primeiro a branch de trabalho para `staging`. A imagem privada da API só fica disponível quando o job `build` da CI publica a tag no GHCR. Cadastre no servidor do Dokploy credenciais GHCR com acesso de leitura ao pacote privado. No Compose **Raw**, cole a versão de `infra/compose.api.yml` da branch alvo. Quando esse arquivo mudar, atualize também o conteúdo Raw no painel. O workflow Deploy solicita o redeploy do conteúdo configurado.
+
+Configure o domínio HTTPS no serviço `web`, porta interna **8000**, e ajuste `ALLOWED_HOSTS` e `CORS_ALLOWED_ORIGINS` com os domínios reais do ambiente. Crie a primeira conta no terminal do serviço `web` com `python manage.py createsuperuser` se o banco estiver vazio. Confirme o login pelo front antes de promover para `main`.
+
+Publique a API antes da interface que exibe a evidência de menção. Confira a aplicação da migração `collection.0010_searchquery_verify_mention` no log de `web` e valide uma matéria com menção e outra sem menção em staging.

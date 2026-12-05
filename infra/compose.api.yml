@@ -40,7 +40,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
       interval: 5s
       timeout: 5s
       retries: 10
@@ -97,39 +97,50 @@ services:
       R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
       R2_PREFIX: ${R2_PREFIX:-postgres}
       R2_ENDPOINT: ${R2_ENDPOINT:-}
+      R2_REGION: ${R2_REGION:-auto}
       BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
         set -eu
-        apk add --no-cache aws-cli gzip >/dev/null
+        interval="$$BACKUP_INTERVAL_SECONDS"
+        case "$$interval" in
+          ''|*[!0-9]*|0*) echo "Invalid backup interval." >&2; exit 1 ;;
+        esac
+        endpoint="$$R2_ENDPOINT"
+        if [ -z "$$endpoint" ] && [ -n "$$R2_ACCOUNT_ID" ]; then
+          endpoint="https://$$R2_ACCOUNT_ID.r2.cloudflarestorage.com"
+        fi
+        if [ -z "$$endpoint" ] || [ -z "$$R2_ACCESS_KEY_ID" ] || [ -z "$$R2_SECRET_ACCESS_KEY" ]; then
+          echo "R2 configuration missing. Backups are disabled." >&2
+          exec sleep infinity
+        fi
+        case "$$endpoint" in
+          https://*) ;;
+          *) echo "R2 endpoint must use HTTPS." >&2; exit 1 ;;
+        esac
+        apk add --no-cache aws-cli >/dev/null
+        backup_once() (
+          stamp="$$(date -u +%Y%m%dT%H%M%SZ)"
+          destination="s3://$$R2_BUCKET/$${R2_PREFIX%/}/$$POSTGRES_DB-$$stamp.dump"
+          tmp_file="$$(mktemp)" || exit 1
+          trap 'rm -f "$$tmp_file"' EXIT
+          PGPASSWORD="$$POSTGRES_PASSWORD" PGCONNECT_TIMEOUT=10 pg_dump \
+            --host="$$POSTGRES_HOST" --port="$$POSTGRES_PORT" \
+            --username="$$POSTGRES_USER" --dbname="$$POSTGRES_DB" \
+            --format=custom --lock-wait-timeout=30s --file="$$tmp_file" || exit 1
+          pg_restore --list "$$tmp_file" >/dev/null || exit 1
+          AWS_ACCESS_KEY_ID="$$R2_ACCESS_KEY_ID" AWS_SECRET_ACCESS_KEY="$$R2_SECRET_ACCESS_KEY" \
+            AWS_DEFAULT_REGION="$$R2_REGION" AWS_EC2_METADATA_DISABLED=true \
+            aws s3 cp "$$tmp_file" "$$destination" --endpoint-url "$$endpoint" \
+              --only-show-errors --cli-connect-timeout 10 --cli-read-timeout 60 || exit 1
+          echo "uploaded $$destination"
+        )
         while true; do
-          if [ -z "$${R2_ACCOUNT_ID:-}" ] || [ -z "$${R2_ACCESS_KEY_ID:-}" ] || [ -z "$${R2_SECRET_ACCESS_KEY:-}" ]; then
-            echo "R2 credentials missing; skipping backup" >&2
-          else
-            endpoint="$${R2_ENDPOINT:-https://$${R2_ACCOUNT_ID}.r2.cloudflarestorage.com}"
-            prefix="$${R2_PREFIX:-postgres}"
-            stamp="$$(date -u +%Y%m%dT%H%M%SZ)"
-            object_key="$${prefix}/$${POSTGRES_DB}-$${stamp}.sql.gz"
-            tmp_file="$$(mktemp)"
-            export PGPASSWORD="$$POSTGRES_PASSWORD"
-            pg_dump \
-              --host="$$POSTGRES_HOST" \
-              --port="$$POSTGRES_PORT" \
-              --username="$$POSTGRES_USER" \
-              --dbname="$$POSTGRES_DB" \
-              --no-owner \
-              --no-acl \
-              | gzip -c > "$$tmp_file"
-            AWS_ACCESS_KEY_ID="$$R2_ACCESS_KEY_ID" \
-            AWS_SECRET_ACCESS_KEY="$$R2_SECRET_ACCESS_KEY" \
-            AWS_DEFAULT_REGION="$${R2_REGION:-auto}" \
-              aws s3 cp "$$tmp_file" "s3://$${R2_BUCKET}/$${object_key}" --endpoint-url "$$endpoint" \
-              && echo "uploaded s3://$${R2_BUCKET}/$${object_key}" \
-              || echo "backup upload failed at $$(date -u +%Y-%m-%dT%H:%M:%SZ)" >&2
-            rm -f "$$tmp_file"
+          if ! backup_once; then
+            echo "PostgreSQL backup failed at $$(date -u +%Y-%m-%dT%H:%M:%SZ)." >&2
           fi
-          sleep "$${BACKUP_INTERVAL_SECONDS}"
+          sleep "$$interval"
         done
     depends_on:
       postgres:
