@@ -119,3 +119,7 @@ Duas formas de rodar o dia:
 - Agendar coleta: a pessoa grava o horário no fuso de Minas Gerais (`America/Sao_Paulo`) em `PATCH /api/v1/collection-schedule/`. O Celery Beat pergunta a cada minuto; se devido, enfileira a mesma rodada com progresso. `run_scheduled_collection` continua como disparo manual do mesmo critério.
 
 Os horários ficam em `collection_schedules.run_times` (hora e minuto). A unicidade em `collection_jobs` usa o par `scheduled_for` e `scheduled_time`. A API permite configurar até três horários e disparar uma rodada manual pelo Postman. Ver [architecture.md](architecture.md) e [roadmap.md](roadmap.md).
+
+## Backup (staging / produção)
+
+No Dokploy, o serviço `backup` do compose envia dump diário do Postgres para Cloudflare R2. Conferência rápida: logs do `backup` com `uploaded s3://…` e objetos em `postgres/` no bucket `clipping-detran-backups`. Setup e envs em [infra/README.md](../infra/README.md#backup-postgresql--cloudflare-r2) e [deployment.md](deployment.md#backup-cloudflare-r2).
