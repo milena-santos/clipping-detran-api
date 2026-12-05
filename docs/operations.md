@@ -61,7 +61,7 @@ GitHub Actions (`.github/workflows/ci.yml`):
 - **PR e push** em `main` / `staging`: roda `python manage.py test` com Postgres de serviço.
 - **Push** em `main` / `staging`: depois dos testes, builda e publica a imagem em `ghcr.io/<owner>/<repo>` (tags da branch, do SHA; `latest` só em `main`).
 
-Depois do CI verde no push: `deploy.yml` escreve o `.env` a partir do Environment, copia `infra/compose.api.yml` por SSH e faz `docker compose pull && up`. Tags `v*` (ou `workflow_dispatch`) geram GitHub Release via `release.yml`.
+Depois do CI verde no push: `deploy.yml` pede redeploy ao Dokploy. Push em `main` (ou `workflow_dispatch` com tag) gera GitHub Release via `release.yml` (`vYYYY.MM.DD.<sha7>` se a tag não for informada).
 
 ### Saída de rede para leitura de matérias
 

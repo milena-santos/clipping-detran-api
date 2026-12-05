@@ -42,7 +42,7 @@ As portas locais escutam em `127.0.0.1` da VPS por padrão. No Dokploy, aponte o
 
 ## Publicação e verificação
 
-O CI roda lint, auditoria de dependências e testes com cobertura mínima de 90%. Após um push aprovado, publica a imagem e o workflow Deploy solicita a atualização ao Dokploy. O workflow Release cria uma release no GitHub. A branch `main` precisa conter os workflows de deploy para receber o evento `workflow_run`.
+O CI roda lint, auditoria de dependências e testes com cobertura mínima de 90%. Após um push aprovado, publica a imagem e o workflow Deploy solicita a atualização ao Dokploy. Push em `main` dispara o workflow Release (tag + GitHub Release com notes geradas). A branch `main` precisa conter os workflows de deploy para receber o evento `workflow_run`.
 
 Confira no Dokploy a conclusão do deploy, o estado dos seis serviços (`redis`, `postgres`, `web`, `worker`, `beat`, `backup`) e os logs de migração. A resposta da chamada de deploy confirma o disparo. Para validar a API pública, confira que `GET /api/v1/articles/` responde 401 sem token, que o front consegue entrar pela origem cadastrada e que uma busca de teste no staging sai da fila. Para checar o worker, execute `celery -A config inspect ping` no serviço `worker`. Os comandos de desenvolvimento local estão em [operations.md](operations.md).
 
