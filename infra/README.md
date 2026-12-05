@@ -8,6 +8,14 @@ Stack sobe **só via compose** no Dokploy (`api-stg` / `api-prod`): Postgres + R
 | `env/dokploy.env.reference` | Envs de runtime no painel Dokploy |
 | `env/*.github-environment.yaml` | Secrets/vars do Actions (`DOKPLOY_*`) |
 
+## Branches e PR
+
+- Feature → **PR para `staging`** (CI em `.github/workflows/ci.yml`, `pull_request.branches: [staging, main]`)
+- Merge em `staging` → deploy stg
+- **PR `staging` → `main`** → deploy prod
+
+Push direto em `feat/*` não publica imagem nem chama Dokploy. Default do repo: `main`.
+
 Front (`web-stg` / `web-prod`) continua como Application Docker no mesmo projeto Dokploy.
 
 ## Backup PostgreSQL → Cloudflare R2
