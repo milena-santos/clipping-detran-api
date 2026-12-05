@@ -18,6 +18,10 @@ jobs:
   open-pr:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - name: Open or reuse PR to staging
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -30,14 +34,38 @@ jobs:
             echo "PR #$EXISTING already open for $BRANCH -> staging"
             exit 0
           fi
+
           TITLE="$(printf '%s\n' "$COMMIT_MSG" | head -n 1)"
           if [ -z "$TITLE" ]; then
             TITLE="$BRANCH"
           fi
+
+          git fetch origin staging --depth=50
+          SUMMARY="$(git log --reverse --pretty='- %s' "origin/staging..HEAD" | head -n 20)"
+          if [ -z "$SUMMARY" ]; then
+            SUMMARY="- $TITLE"
+          fi
+
+          TEMPLATE=".github/pr-staging.template.yml"
+          BASE="$(awk -F': *' '/^base:/{print $2; exit}' "$TEMPLATE")"
+          export SUMMARY
+          awk '
+            BEGIN { in_body = 0 }
+            /^body: *\|/ { in_body = 1; next }
+            in_body && /^[^ \t]/ && $0 !~ /^body:/ { in_body = 0 }
+            in_body {
+              line = $0
+              sub(/^  /, "", line)
+              if (line == "__SUMMARY__") {
+                print ENVIRON["SUMMARY"]
+              } else {
+                print line
+              }
+            }
+          ' "$TEMPLATE" > /tmp/pr-body.md
+
           gh pr create \
-            --base staging \
+            --base "$BASE" \
             --head "$BRANCH" \
             --title "$TITLE" \
-            --body "PR automático para \`staging\` a partir de \`$BRANCH\`.
-
-Made with [Cursor](https://cursor.com)"
+            --body-file /tmp/pr-body.md
