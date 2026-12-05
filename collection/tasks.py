@@ -37,9 +37,7 @@ def run_collection_job(job_id):
             "Searches finished. Checking pending text and summaries.",
             {"step": "summarize"},
         )
-        summarize_pending(
-            now, on_event=on_event, article_ids=scoped_article_ids(job.subject_ids)
-        )
+        summarize_pending(now, on_event=on_event, article_ids=scoped_article_ids(job.subject_ids))
     except Exception as exc:
         finish_job(job, CollectionJob.Status.FAILED, str(exc))
         raise
@@ -62,4 +60,3 @@ def check_schedule():
     if job is None:
         return None
     return str(job.id)
-

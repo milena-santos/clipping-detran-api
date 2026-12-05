@@ -1,0 +1,55 @@
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [staging, main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: GitHub Environment to deploy
+        required: true
+        type: choice
+        options:
+          - staging
+          - production
+
+concurrency:
+  group: deploy-api-${{ inputs.environment || (github.event.workflow_run.head_branch == 'main' && 'production' || 'staging') }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment || (github.event.workflow_run.head_branch == 'main' && 'production' || 'staging') }}
+    permissions:
+      contents: read
+    steps:
+      - name: Trigger Dokploy redeploy
+        env:
+          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+          DOKPLOY_TOKEN: ${{ secrets.DOKPLOY_TOKEN }}
+          DOKPLOY_SERVICE_ID: ${{ secrets.DOKPLOY_SERVICE_ID }}
+          DOKPLOY_SERVICE_KIND: ${{ vars.DOKPLOY_SERVICE_KIND || 'compose' }}
+        run: |
+          set -euo pipefail
+          test -n "$DOKPLOY_URL"
+          test -n "$DOKPLOY_TOKEN"
+          test -n "$DOKPLOY_SERVICE_ID"
+          BASE="${DOKPLOY_URL%/}"
+          case "$DOKPLOY_SERVICE_KIND" in
+            compose) ENDPOINT="$BASE/api/compose.deploy"; ID_FIELD=composeId ;;
+            application) ENDPOINT="$BASE/api/application.deploy"; ID_FIELD=applicationId ;;
+            *) echo "::error::Invalid DOKPLOY_SERVICE_KIND"; exit 1 ;;
+          esac
+          BODY=$(jq -nc --arg key "$ID_FIELD" --arg id "$DOKPLOY_SERVICE_ID" '{($key): $id}')
+          curl -fsS --connect-timeout 10 --max-time 60 -X POST "$ENDPOINT" \
+            -H "accept: application/json" \
+            -H "Content-Type: application/json" \
+            -H "x-api-key: $DOKPLOY_TOKEN" \
+            -d "$BODY" >/dev/null

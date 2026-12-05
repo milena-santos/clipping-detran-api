@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import patch
 from urllib.error import URLError
 
@@ -14,7 +14,7 @@ from tests.summarization.fixtures import (
     search_result,
 )
 
-PUBLISHED_AT = datetime(2026, 12, 1, 13, 15, tzinfo=timezone.utc)
+PUBLISHED_AT = datetime(2026, 12, 1, 13, 15, tzinfo=UTC)
 
 
 class PublishedAtTests(TestCase):

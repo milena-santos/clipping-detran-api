@@ -18,6 +18,19 @@ erDiagram
 
 A criação acompanha o [roadmap.md](roadmap.md). A primeira parte cria só `search_queries` e `search_runs`. `search_results` só existe depois de `articles`. `article_texts` e `article_summaries` entram com a leitura da página e o resumo. `collection_schedules` guarda até três horários diários. `collection_jobs` e `collection_job_events` guardam a rodada assíncrona e o progresso da coleta e do resumo.
 
+## `authentication_events`
+
+Histórico de logins e logouts bem-sucedidos. A troca ou a revogação do token mantém os eventos anteriores.
+
+| Campo | Regra |
+| --- | --- |
+| `user_id` | Conta que fez a ação. Fica vazio se a conta for excluída. |
+| `username` | Nome de usuário no momento do evento. |
+| `action` | `login` ou `logout`. |
+| `occurred_at` | Data e hora do evento em UTC. |
+
+A tabela guarda os eventos a partir da migração. Senhas, tokens e tentativas rejeitadas ficam fora do histórico.
+
 ## `search_subjects`
 
 Assunto selecionável no clipping. Tem UUID, nome único sem distinção de caixa e recorte opcional. Cada consulta tem um assunto. O histórico mantém a matéria deduplicada e o vínculo com as buscas de cada grupo.

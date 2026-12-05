@@ -19,7 +19,9 @@ def register_sources(urls):
         if source is None:
             continue
         hostname, origin = source
-        sources.setdefault(hostname, SourceIcon(hostname=hostname, origin=origin, next_fetch_at=now))
+        sources.setdefault(
+            hostname, SourceIcon(hostname=hostname, origin=origin, next_fetch_at=now)
+        )
     SourceIcon.objects.bulk_create(sources.values(), ignore_conflicts=True)
 
 

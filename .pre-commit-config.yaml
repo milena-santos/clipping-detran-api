@@ -1,0 +1,16 @@
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: local
+    hooks:
+      - id: django-tests-coverage
+        name: django tests (≥90% coverage)
+        entry: bash -c 'coverage run manage.py test --verbosity=1 && coverage report'
+        language: system
+        pass_filenames: false
+        stages: [pre-push]

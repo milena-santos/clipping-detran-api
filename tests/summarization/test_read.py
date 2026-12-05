@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import patch
 from urllib.error import HTTPError, URLError
 
@@ -116,7 +116,7 @@ class ExtractPendingTests(TestCase):
         html = (
             "<html><body><article><p>O CRLV passa a valer em novembro.</p></article></body></html>"
         )
-        now = datetime(2026, 12, 3, 18, 0, tzinfo=timezone.utc)
+        now = datetime(2026, 12, 3, 18, 0, tzinfo=UTC)
         with patch("summarization.read.urlopen", return_value=http_response(html)) as fetch:
             stored = extract_pending(now)
             again = extract_pending(now)

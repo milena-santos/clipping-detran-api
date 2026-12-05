@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from django.test import TestCase
 
@@ -9,7 +9,7 @@ from collection.progress import finish_job, record_event
 class CollectionProgressTests(TestCase):
     def test_records_collect_and_summarize_events(self):
         job = CollectionJob.objects.create()
-        now = datetime(2026, 12, 4, 16, 0, tzinfo=timezone.utc)
+        now = datetime(2026, 12, 4, 16, 0, tzinfo=UTC)
         collect = record_event(
             job,
             CollectionJobEvent.Stage.COLLECT,
@@ -30,7 +30,7 @@ class CollectionProgressTests(TestCase):
         self.assertEqual(collect.detail["query_term"], "Detran-MG")
 
     def test_finishes_a_running_job_as_succeeded(self):
-        now = datetime(2026, 12, 4, 16, 0, tzinfo=timezone.utc)
+        now = datetime(2026, 12, 4, 16, 0, tzinfo=UTC)
         job = CollectionJob.objects.create(
             status=CollectionJob.Status.RUNNING,
             phase=CollectionJob.Phase.SUMMARIZING,

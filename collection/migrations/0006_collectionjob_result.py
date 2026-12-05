@@ -4,24 +4,34 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('collection', '0005_collectionjob'),
+        ("collection", "0005_collectionjob"),
     ]
 
     operations = [
         migrations.AlterModelOptions(
-            name='collectionjobevent',
-            options={'ordering': ['created_at', 'id']},
+            name="collectionjobevent",
+            options={"ordering": ["created_at", "id"]},
         ),
         migrations.AddField(
-            model_name='collectionjob',
-            name='collection_result',
+            model_name="collectionjob",
+            name="collection_result",
             field=models.JSONField(blank=True, null=True),
         ),
         migrations.AlterField(
-            model_name='collectionjob',
-            name='status',
-            field=models.CharField(choices=[('pending', 'pending'), ('running', 'running'), ('succeeded', 'succeeded'), ('partial', 'partial'), ('no_active_queries', 'no_active_queries'), ('failed', 'failed')], default='pending', max_length=17),
+            model_name="collectionjob",
+            name="status",
+            field=models.CharField(
+                choices=[
+                    ("pending", "pending"),
+                    ("running", "running"),
+                    ("succeeded", "succeeded"),
+                    ("partial", "partial"),
+                    ("no_active_queries", "no_active_queries"),
+                    ("failed", "failed"),
+                ],
+                default="pending",
+                max_length=17,
+            ),
         ),
     ]

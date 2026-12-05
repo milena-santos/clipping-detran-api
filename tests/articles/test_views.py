@@ -1,5 +1,5 @@
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import patch
 
 from django.test import TestCase
@@ -17,8 +17,8 @@ def article(**overrides):
         "source_name": "Veículo de exemplo",
         "url": "https://example.com/noticia",
         "canonical_url": "https://example.com/noticia",
-        "published_at": datetime(2026, 12, 3, 1, 30, tzinfo=timezone.utc),
-        "first_discovered_at": datetime(2026, 12, 3, 14, 0, tzinfo=timezone.utc),
+        "published_at": datetime(2026, 12, 3, 1, 30, tzinfo=UTC),
+        "first_discovered_at": datetime(2026, 12, 3, 14, 0, tzinfo=UTC),
     }
     values.update(overrides)
     return Article.objects.create(**values)
@@ -53,12 +53,12 @@ class ArticleListTests(TestCase):
         older = article(
             canonical_url="https://example.com/older",
             url="https://example.com/older",
-            first_discovered_at=datetime(2026, 12, 2, 15, 0, tzinfo=timezone.utc),
+            first_discovered_at=datetime(2026, 12, 2, 15, 0, tzinfo=UTC),
         )
         newer = article(
             canonical_url="https://example.com/newer",
             url="https://example.com/newer",
-            first_discovered_at=datetime(2026, 12, 3, 15, 0, tzinfo=timezone.utc),
+            first_discovered_at=datetime(2026, 12, 3, 15, 0, tzinfo=UTC),
         )
         response = self.client.get("/api/v1/articles/")
         ids = response_article_ids(response)
@@ -68,12 +68,12 @@ class ArticleListTests(TestCase):
         late_previous_day = article(
             canonical_url="https://example.com/late",
             url="https://example.com/late",
-            first_discovered_at=datetime(2026, 12, 3, 1, 30, tzinfo=timezone.utc),
+            first_discovered_at=datetime(2026, 12, 3, 1, 30, tzinfo=UTC),
         )
         same_day = article(
             canonical_url="https://example.com/day",
             url="https://example.com/day",
-            first_discovered_at=datetime(2026, 12, 3, 14, 0, tzinfo=timezone.utc),
+            first_discovered_at=datetime(2026, 12, 3, 14, 0, tzinfo=UTC),
         )
         response = self.client.get("/api/v1/articles/?first_discovered_on=2026-12-03")
         ids = response_article_ids(response)
@@ -89,7 +89,7 @@ class ArticleListTests(TestCase):
         dated = article(
             canonical_url="https://example.com/dated",
             url="https://example.com/dated",
-            published_at=datetime(2026, 12, 3, 1, 30, tzinfo=timezone.utc),
+            published_at=datetime(2026, 12, 3, 1, 30, tzinfo=UTC),
         )
         filtered = self.client.get("/api/v1/articles/?published_on=2026-12-02")
         filtered_ids = response_article_ids(filtered)
@@ -140,7 +140,7 @@ class ArticleListTests(TestCase):
             article(
                 canonical_url=f"https://example.com/{index}",
                 url=f"https://example.com/{index}",
-                first_discovered_at=datetime(2026, 12, 3, 12, index, tzinfo=timezone.utc),
+                first_discovered_at=datetime(2026, 12, 3, 12, index, tzinfo=UTC),
             )
         first_page = self.client.get("/api/v1/articles/")
         self.assertEqual(len(first_page.json()["results"]), 20)
@@ -170,7 +170,7 @@ def extracted(created):
         body=BODY,
         status="extracted",
         error="",
-        extracted_at=datetime(2026, 12, 4, 15, 0, tzinfo=timezone.utc),
+        extracted_at=datetime(2026, 12, 4, 15, 0, tzinfo=UTC),
     )
 
 
@@ -287,4 +287,3 @@ class ArticleSummaryRunTests(TestCase):
         self.assertEqual(response.json()["summary_status"], "pending")
         self.assertEqual(ArticleSummary.objects.get(article=created).attempt_count, 1)
         complete.assert_called_once()
-

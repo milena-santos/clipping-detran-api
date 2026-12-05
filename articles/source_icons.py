@@ -147,8 +147,13 @@ def download_icon(open_url, url):
         if data:
             return normalized_png(data)
     except (
-        OSError, URLError, ValueError, SyntaxError, HTTPException,
-        Image.DecompressionBombError, BlockedDestination,
+        OSError,
+        URLError,
+        ValueError,
+        SyntaxError,
+        HTTPException,
+        Image.DecompressionBombError,
+        BlockedDestination,
     ):
         return None
     return None

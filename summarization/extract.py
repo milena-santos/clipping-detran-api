@@ -18,15 +18,24 @@ def extract_pending(now, on_event=None, article_ids=None):
     total = len(articles)
     for index, article in enumerate(articles, start=1):
         report_article(
-            on_event, article, "extraction", "Opening the article to extract text.",
-            index=index, total=total,
+            on_event,
+            article,
+            "extraction",
+            "Opening the article to extract text.",
+            index=index,
+            total=total,
         )
         text = store(article, read_page(article.url, article.title), now)
         if text is not None:
             stored.append(text)
             report_article(
-                on_event, article, "extraction_result", READ_LABELS[text.status],
-                status=text.status, index=index, total=total,
+                on_event,
+                article,
+                "extraction_result",
+                READ_LABELS[text.status],
+                status=text.status,
+                index=index,
+                total=total,
             )
     return stored
 

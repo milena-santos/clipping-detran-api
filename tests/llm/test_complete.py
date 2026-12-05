@@ -1,13 +1,14 @@
 import json
 import os
 from io import BytesIO
-from urllib.error import HTTPError, URLError
 from unittest.mock import patch
+from urllib.error import HTTPError, URLError
 
 from django.test import SimpleTestCase
 
 from llm import LLM, CompletionError, complete
-from llm.groq import Groq
+from llm.groq import Groq, retry_after
+from llm.json_response import parse_json_object
 
 MESSAGES = [{"role": "user", "content": "texto da materia"}]
 
@@ -39,7 +40,7 @@ class CompleteTests(SimpleTestCase):
         self.assertEqual(text, "Resumo pronto.")
         self.assertEqual(seen["url"], "https://api.groq.com/openai/v1/chat/completions")
         self.assertEqual(seen["authorization"], "Bearer groq-secret")
-        self.assertEqual(seen["user_agent"], "clipping-demo")
+        self.assertEqual(seen["user_agent"], "clipping-detran-api")
         self.assertEqual(seen["timeout"], 30)
         self.assertNotIn("groq-secret", seen["body"])
         self.assertEqual(json.loads(seen["body"])["model"], Groq.model)
@@ -110,6 +111,66 @@ class CompleteTests(SimpleTestCase):
             if previous is not None:
                 os.environ["GROQ_API_KEY"] = previous
         self.assertEqual(str(caught.exception), "GROQ_API_KEY is not set.")
+
+    @patch.dict(os.environ, {"GROQ_API_KEY": ""})
+    @patch("llm.base.urlopen")
+    def test_rejects_an_empty_key_before_making_a_request(self, urlopen):
+        with self.assertRaisesMessage(CompletionError, "GROQ_API_KEY is not set."):
+            complete(MESSAGES, "groq")
+        urlopen.assert_not_called()
+
+    @patch.dict(os.environ, {"GROQ_API_KEY": "groq-secret"})
+    def test_malformed_provider_responses_raise_completion_errors(self):
+        cases = [
+            (b"{broken", "Groq returned invalid JSON."),
+            (b"[]", "Groq returned invalid JSON."),
+            (b'{"choices":[]}', "Groq returned no choices."),
+            (b'{"choices":{"first":{}}}', "Groq returned no choices."),
+            (b'{"choices":[null]}', "Groq returned an empty completion."),
+            (b'{"choices":[{"message":null}]}', "Groq returned an empty completion."),
+            (b'{"choices":[{"message":{"content":42}}]}', "Groq returned an empty completion."),
+        ]
+        for body, message in cases:
+            with self.subTest(body=body):
+                with patch("llm.base.urlopen", return_value=Response(body)):
+                    with self.assertRaisesMessage(CompletionError, message):
+                        complete(MESSAGES, "groq")
+
+    @patch.dict(os.environ, {"GROQ_API_KEY": "groq-secret"})
+    def test_uses_safe_error_details_when_the_provider_format_varies(self):
+        cases = [
+            (b"", "HTTP Error 429: Too Many Requests"),
+            (b"Gateway rejected groq-secret", "Gateway rejected"),
+            (b'{"error":"Rate limit on groq-secret"}', "Rate limit on"),
+            (b'{"error":{}}', '{"error":{}}'),
+            (b'{"status":429}', '{"status":429}'),
+        ]
+        for body, message in cases:
+            with self.subTest(body=body):
+                error = HTTPError(Groq.endpoint, 429, "Too Many Requests", None, BytesIO(body))
+                with patch("llm.base.urlopen", side_effect=error):
+                    with self.assertRaisesMessage(CompletionError, message) as caught:
+                        complete(MESSAGES, "groq")
+                self.assertNotIn("groq-secret", str(caught.exception))
+
+
+class ProviderResponseTests(SimpleTestCase):
+    def test_returns_none_for_non_text_and_non_object_json(self):
+        for content in (None, 10, "null", "[]", '"text"'):
+            with self.subTest(content=content):
+                self.assertIsNone(parse_json_object(content))
+
+    def test_rounds_the_provider_retry_delay_up_to_a_whole_second(self):
+        cases = [
+            ("Please try again in 1.2s.", 2),
+            ("Please try again in 0s.", 1),
+            ("Please try again in s.", None),
+            ("Please try again in a few seconds.", None),
+            ("Too many requests.", None),
+        ]
+        for message, delay in cases:
+            with self.subTest(message=message):
+                self.assertEqual(retry_after(message), delay)
 
 
 class Response:

@@ -55,15 +55,24 @@ def summarize_pending(now, on_event=None, article_ids=None):
     for index, text in enumerate(articles, start=1):
         article = text.article
         report_article(
-            on_event, article, "summary_check", "Checking whether the article has enough text.",
-            index=index, total=total,
+            on_event,
+            article,
+            "summary_check",
+            "Checking whether the article has enough text.",
+            index=index,
+            total=total,
         )
         summary = summarize_article(text, on_event=on_event)
         if summary is None:
             continue
         report_article(
-            on_event, article, "summary_result", SUMMARY_LABELS[summary.status],
-            status=summary.status, index=index, total=total,
+            on_event,
+            article,
+            "summary_result",
+            SUMMARY_LABELS[summary.status],
+            status=summary.status,
+            index=index,
+            total=total,
         )
         stored.append(summary)
     return stored
@@ -200,7 +209,10 @@ def complete_summary(body, expires_at, article, on_event):
         if timezone.now() >= expires_at:
             raise CompletionError("Summary attempt expired.")
         report_article(
-            on_event, article, "inference", "Waiting for the service to generate the summary.",
+            on_event,
+            article,
+            "inference",
+            "Waiting for the service to generate the summary.",
         )
         try:
             response = complete(messages(body), PROVIDER, RESPONSE_FORMAT)
@@ -223,7 +235,7 @@ def complete_summary(body, expires_at, article, on_event):
             waits += 1
             continue
         report_article(
-            on_event, article, "summary_validate", "Response received. Validating the summary.",
-        )
-        return summary_text(response)
-    raise CompletionError("Groq rate limit persisted.")
+            on_event,
+            article,
+            "summary_validate",
+            "Response received. Validating the summary.",

@@ -4,20 +4,24 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('collection', '0002_searchresult'),
+        ("collection", "0002_searchresult"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='CollectionSchedule',
+            name="CollectionSchedule",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('run_at', models.TimeField(blank=True, null=True)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
+                ("run_at", models.TimeField(blank=True, null=True)),
             ],
             options={
-                'db_table': 'collection_schedules',
+                "db_table": "collection_schedules",
             },
         ),
     ]

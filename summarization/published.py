@@ -1,5 +1,5 @@
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 ARTICLE_TYPES = {"Article", "NewsArticle", "BlogPosting"}
 
@@ -91,4 +91,4 @@ def parse_datetime(value):
         return None
     if parsed.tzinfo is None:
         return None
-    return parsed.astimezone(timezone.utc)
+    return parsed.astimezone(UTC)

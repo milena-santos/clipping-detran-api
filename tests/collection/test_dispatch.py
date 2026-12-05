@@ -56,7 +56,11 @@ class DispatchTests(TransactionTestCase):
         self, publish
     ):
         now = timezone.now()
-        publish.side_effect = [OperationalError("Redis unavailable"), Mock(id="sent"), Mock(id="resent")]
+        publish.side_effect = [
+            OperationalError("Redis unavailable"),
+            Mock(id="sent"),
+            Mock(id="resent"),
+        ]
         with patch("collection.dispatch.timezone.now", return_value=now):
             job = request_manual_collection()
             check_schedule()

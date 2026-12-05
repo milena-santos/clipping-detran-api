@@ -98,7 +98,7 @@ Um POST para um resumo `completed` ou `failed` abre um novo ciclo quando há tex
 
 ## Rodada assíncrona (Postman)
 
-Com Redis, `runserver` e `celery -A config worker -l info -P solo` no ar, e o ambiente `[MARTE] Clipping Demo` com `username` / `password`:
+Com Redis, `runserver` e `celery -A config worker -l info -P solo` no ar, e o ambiente `[MARTE] Clipping Detran` com `username` / `password`:
 
 1. `POST auth/login/` — grava `{{token}}`.
 2. `POST collections/` — responde **202** na hora; o script grava `{{collectionJobId}}`.

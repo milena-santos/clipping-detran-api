@@ -24,8 +24,13 @@ class PublicArticleReaderTests(SimpleTestCase):
     @patch("summarization.public_http.socket.socket")
     @patch("summarization.public_http.socket.getaddrinfo")
     def test_rejects_invalid_urls_without_resolving(self, resolve, open_socket):
-        for url in ("file:///news", "ftp://example.org/news", "https://name@example.org/news",
-                    "http://example.org:invalid/news", "http:///news"):
+        for url in (
+            "file:///news",
+            "ftp://example.org/news",
+            "https://name@example.org/news",
+            "http://example.org:invalid/news",
+            "http:///news",
+        ):
             with self.subTest(url=url):
                 self.assertEqual(read_page(url, "News").status, "unavailable")
         resolve.assert_not_called()
@@ -34,8 +39,18 @@ class PublicArticleReaderTests(SimpleTestCase):
     @patch("summarization.public_http.socket.socket")
     @patch("summarization.public_http.socket.getaddrinfo")
     def test_blocks_nonpublic_addresses_and_mixed_dns_answers(self, resolve, open_socket):
-        for blocked in ("127.0.0.1", "10.0.0.1", "169.254.0.1", "100.64.0.1", "224.0.0.1",
-                        "::1", "fc00::1", "fe80::1", "::ffff:127.0.0.1", "2002::1"):
+        for blocked in (
+            "127.0.0.1",
+            "10.0.0.1",
+            "169.254.0.1",
+            "100.64.0.1",
+            "224.0.0.1",
+            "::1",
+            "fc00::1",
+            "fe80::1",
+            "::ffff:127.0.0.1",
+            "2002::1",
+        ):
             with self.subTest(blocked=blocked):
                 resolve.return_value = [address("93.184.216.34"), address(blocked)]
                 reading = read_page("http://example.org/news", "News")
@@ -82,6 +97,8 @@ class PublicArticleReaderTests(SimpleTestCase):
         self.assertEqual(resolve.call_count, 2)
         open_socket.assert_called_once()
 
-    @patch("summarization.public_http.socket.getaddrinfo", side_effect=socket.gaierror("DNS failure"))
+    @patch(
+        "summarization.public_http.socket.getaddrinfo", side_effect=socket.gaierror("DNS failure")
+    )
     def test_dns_failure_can_be_retried(self, resolve):
         self.assertEqual(read_page("http://example.org/news", "News").status, "pending")

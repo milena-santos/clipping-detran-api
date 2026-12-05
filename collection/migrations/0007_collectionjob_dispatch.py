@@ -4,24 +4,25 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('collection', '0006_collectionjob_result'),
+        ("collection", "0006_collectionjob_result"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='collectionjob',
-            name='next_dispatch_at',
+            model_name="collectionjob",
+            name="next_dispatch_at",
             field=models.DateTimeField(blank=True, null=True),
         ),
         migrations.AddField(
-            model_name='collectionjob',
-            name='scheduled_for',
+            model_name="collectionjob",
+            name="scheduled_for",
             field=models.DateField(blank=True, null=True, unique=True),
         ),
         migrations.AddIndex(
-            model_name='collectionjob',
-            index=models.Index(fields=['status', 'next_dispatch_at'], name='collection__status_34b270_idx'),
+            model_name="collectionjob",
+            index=models.Index(
+                fields=["status", "next_dispatch_at"], name="collection__status_34b270_idx"
+            ),
         ),
     ]

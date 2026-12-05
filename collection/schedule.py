@@ -25,7 +25,9 @@ def start_if_due(now):
     local = now.astimezone(SAO_PAULO)
     day = local.date()
     with transaction.atomic():
-        schedule = CollectionSchedule.objects.select_for_update().get(pk=CollectionSchedule.load().pk)
+        schedule = CollectionSchedule.objects.select_for_update().get(
+            pk=CollectionSchedule.load().pk
+        )
         if not schedule.run_times:
             return None
         registered_times = set(

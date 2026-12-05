@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import Mock, patch
 
 from django.test import TestCase
@@ -18,7 +18,7 @@ class RunCollectionJobTests(TestCase):
         job = CollectionJob.objects.create()
         collect_active.return_value = [SearchRun(status=SearchRun.Status.SUCCEEDED)]
         summarize_pending.return_value = []
-        now = datetime(2026, 12, 4, 16, 0, tzinfo=timezone.utc)
+        now = datetime(2026, 12, 4, 16, 0, tzinfo=UTC)
         with patch("collection.tasks.timezone.now", return_value=now):
             run_collection_job(str(job.id))
         job.refresh_from_db()
@@ -27,7 +27,10 @@ class RunCollectionJobTests(TestCase):
         self.assertEqual(job.collection_result["results_received"], 0)
         collect_active.assert_called_once()
         summarize_pending.assert_called_once()
-        self.assertEqual(collect_active.call_args.kwargs["on_event"], summarize_pending.call_args.kwargs["on_event"])
+        self.assertEqual(
+            collect_active.call_args.kwargs["on_event"],
+            summarize_pending.call_args.kwargs["on_event"],
+        )
 
     @patch("collection.tasks.summarize_pending")
     @patch("collection.tasks.collect_active")
@@ -57,10 +60,15 @@ class RunCollectionJobTests(TestCase):
     def test_partial_collection_counts_distinct_links_and_new_articles(self, summarize_pending):
         SearchQuery.objects.all().delete()
         item = {
-            "title": "Detran-MG", "source": "Example", "link": "https://example.com/a", "raw": {},
+            "title": "Detran-MG",
+            "source": "Example",
+            "link": "https://example.com/a",
+            "raw": {},
         }
         outcome = {
-            "parameters": [], "pages": [], "items": [item, {**item, "source": ""}],
+            "parameters": [],
+            "pages": [],
+            "items": [item, {**item, "source": ""}],
             "result_count": 3,
         }
         offline = SearchError("Service unavailable")
@@ -79,10 +87,17 @@ class RunCollectionJobTests(TestCase):
                 run_collection_job(str(job.id))
             job.refresh_from_db()
             self.assertEqual(job.status, CollectionJob.Status.PARTIAL)
-            self.assertEqual(job.collection_result, {
-                "status": "partial", "queries_succeeded": 2, "queries_failed": 1,
-                "results_received": 7, "articles_linked": 1, "articles_new": expected_new,
-            })
+            self.assertEqual(
+                job.collection_result,
+                {
+                    "status": "partial",
+                    "queries_succeeded": 2,
+                    "queries_failed": 1,
+                    "results_received": 7,
+                    "articles_linked": 1,
+                    "articles_new": expected_new,
+                },
+            )
         client, _, _ = authenticated_client()
         response = client.get(f"/api/v1/collections/{job.id}/")
         self.assertEqual(response.status_code, 200)
@@ -94,7 +109,9 @@ class RunCollectionJobTests(TestCase):
         SearchQuery.objects.all().delete()
         search_query("one")
         job = CollectionJob.objects.create()
-        with patch.dict("collection.collect.PROVIDERS", {"serpapi": Mock(side_effect=SearchError("down"))}):
+        with patch.dict(
+            "collection.collect.PROVIDERS", {"serpapi": Mock(side_effect=SearchError("down"))}
+        ):
             run_collection_job(str(job.id))
         job.refresh_from_db()
         self.assertEqual(job.status, CollectionJob.Status.FAILED)
@@ -125,7 +142,9 @@ class RunCollectionJobTests(TestCase):
             return []
 
         def summarize_side_effect(now, on_event=None, article_ids=None):
-            on_event("summarize", "resumindo https://example.com/n", {"url": "https://example.com/n"})
+            on_event(
+                "summarize", "resumindo https://example.com/n", {"url": "https://example.com/n"}
+            )
             on_event(
                 "summarize",
                 "https://example.com/n: completed",

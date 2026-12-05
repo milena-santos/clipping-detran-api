@@ -1,11 +1,11 @@
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from unittest.mock import MagicMock, patch
 
 from django.test import TestCase
 
 from articles.models import Article
 from collection.collect import collect_active
-from collection.models import SearchQuery, SearchResult, SearchRun
+from collection.models import SearchResult, SearchRun
 from providers import SearchError
 from tests.collection.fixtures import search_query
 
@@ -39,7 +39,7 @@ def found(raw):
 
 class CollectTests(TestCase):
     def setUp(self):
-        self.now = datetime(2026, 12, 3, 1, 30, tzinfo=timezone.utc)
+        self.now = datetime(2026, 12, 3, 1, 30, tzinfo=UTC)
         self.fetch = MagicMock()
         patcher = patch.dict("collection.collect.PROVIDERS", {"serpapi": self.fetch})
         patcher.start()
@@ -81,7 +81,7 @@ class CollectTests(TestCase):
         }
         query()
         collect_active(self.now)
-        later = datetime(2026, 12, 4, 15, 0, tzinfo=timezone.utc)
+        later = datetime(2026, 12, 4, 15, 0, tzinfo=UTC)
         collect_active(later)
         article = Article.objects.get()
         self.assertEqual(article.first_discovered_at, self.now)

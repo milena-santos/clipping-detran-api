@@ -4,19 +4,18 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('articles', '0001_initial'),
+        ("articles", "0001_initial"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='SourceIcon',
+            name="SourceIcon",
             fields=[
-                ('hostname', models.CharField(max_length=253, primary_key=True, serialize=False)),
-                ('origin', models.URLField(max_length=261)),
-                ('png', models.BinaryField(null=True)),
-                ('next_fetch_at', models.DateTimeField(db_index=True)),
+                ("hostname", models.CharField(max_length=253, primary_key=True, serialize=False)),
+                ("origin", models.URLField(max_length=261)),
+                ("png", models.BinaryField(null=True)),
+                ("next_fetch_at", models.DateTimeField(db_index=True)),
             ],
         ),
     ]

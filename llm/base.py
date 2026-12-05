@@ -6,7 +6,7 @@ from urllib.request import Request, urlopen
 from llm.errors import CompletionError
 from llm.json_response import parse_json_object
 
-USER_AGENT = "clipping-demo"
+USER_AGENT = "clipping-detran-api"
 
 
 class LLM:
@@ -85,9 +85,12 @@ def completion_text(raw, label):
     if payload is None:
         raise CompletionError(label + " returned invalid JSON.")
     choices = payload.get("choices")
-    if not choices:
+    if not isinstance(choices, list) or not choices:
         raise CompletionError(label + " returned no choices.")
-    message = choices[0].get("message")
+    choice = choices[0]
+    if not isinstance(choice, dict):
+        raise CompletionError(label + " returned an empty completion.")
+    message = choice.get("message")
     if not isinstance(message, dict):
         raise CompletionError(label + " returned an empty completion.")
     content = message.get("content")

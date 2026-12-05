@@ -40,7 +40,9 @@ class ArticleMentionTests(TestCase):
         return response.json()
 
     def test_same_article_can_have_different_states_per_subject(self):
-        item = self.create_article("shared", "Calendário", "O Detran mineiro divulgou o calendário.")
+        item = self.create_article(
+            "shared", "Calendário", "O Detran mineiro divulgou o calendário."
+        )
         self.link(item, self.detran_query)
         self.link(item, self.banana_query)
         self.assertEqual(self.list_rows(self.detran)["results"][0]["mention_status"], "matched")
@@ -51,7 +53,9 @@ class ArticleMentionTests(TestCase):
         matched = self.create_article("banana", "Bananas maduras")
         other = self.create_article("other", "Bananinha", "Produto de bananais.")
         unrelated = self.create_article("unrelated", "Detran/MG anuncia mudanças")
-        unavailable = self.create_article("unknown", "Relato", "Banana", ArticleText.Status.UNAVAILABLE)
+        unavailable = self.create_article(
+            "unknown", "Relato", "Banana", ArticleText.Status.UNAVAILABLE
+        )
         self.link(matched, self.banana_query)
         self.link(other, self.banana_query)
         self.link(unavailable, self.banana_query)
@@ -60,7 +64,11 @@ class ArticleMentionTests(TestCase):
         self.banana_query.active = False
         self.banana_query.save(update_fields=["active"])
         self.assertEqual(self.list_rows(self.banana)["count"], 3)
-        for state, item in (("matched", matched), ("not_matched", other), ("unverified", unavailable)):
+        for state, item in (
+            ("matched", matched),
+            ("not_matched", other),
+            ("unverified", unavailable),
+        ):
             result = self.list_rows(self.banana, state)
             self.assertEqual(result["count"], 1)
             self.assertEqual(result["results"][0]["id"], str(item.pk))
@@ -70,11 +78,12 @@ class ArticleMentionTests(TestCase):
         item = self.create_article("unread", "Receita simples")
         self.link(item, self.banana_query)
         self.assertEqual(self.list_rows(self.banana, "unverified")["count"], 1)
-        ArticleText.objects.create(article=item, status=ArticleText.Status.EXTRACTED, body="Use banana.")
+        ArticleText.objects.create(
+            article=item, status=ArticleText.Status.EXTRACTED, body="Use banana."
+        )
         self.assertEqual(self.list_rows(self.banana, "matched")["count"], 1)
 
     def test_rejects_unknown_filter_values(self):
         for parameter in ("mention_status", "subject_id"):
             response = self.client.get("/api/v1/articles/", {parameter: "unknown"})
             self.assertEqual(response.status_code, 400)
-

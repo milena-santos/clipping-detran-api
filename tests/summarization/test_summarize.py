@@ -1,6 +1,6 @@
 import json
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from threading import Event
 from unittest.mock import patch
 
@@ -15,7 +15,7 @@ from tests.api import authenticated_client
 from tests.summarization.fixtures import article as make_article
 from tests.summarization.fixtures import extracted_text
 
-NOW = datetime(2026, 12, 4, 15, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 12, 4, 15, 0, tzinfo=UTC)
 BODY = (
     "O Detran-MG divulgou o calendário do licenciamento para os veículos com placas finais 1, 2 e 3. "
     "O CRLV passa a valer em novembro e o órgão orienta o pagamento do IPVA antes da emissão do documento. "
@@ -113,7 +113,14 @@ class SummarizePendingTests(TestCase):
             steps.append(event["step"])
         self.assertEqual(
             steps,
-            ["summary_check", "inference", "inference_wait", "inference", "summary_validate", "summary_result"],
+            [
+                "summary_check",
+                "inference",
+                "inference_wait",
+                "inference",
+                "summary_validate",
+                "summary_result",
+            ],
         )
         self.assertEqual(events[2]["wait_seconds"], 1)
         self.assertEqual(events[-1]["index"], 1)

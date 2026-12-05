@@ -11,6 +11,6 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         urls = Article.objects.order_by("pk").values_list("url", flat=True).iterator()
-        for batch in batched(urls, 500):
+        for batch in batched(urls, 500):  # noqa: B911
             register_sources(batch)
         self.stdout.write("Source domains registered.")

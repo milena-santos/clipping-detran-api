@@ -4,15 +4,14 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('summarization', '0002_articlesummary'),
+        ("summarization", "0002_articlesummary"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='articlesummary',
-            name='reservation_id',
+            model_name="articlesummary",
+            name="reservation_id",
             field=models.UUIDField(blank=True, editable=False, null=True),
         ),
     ]

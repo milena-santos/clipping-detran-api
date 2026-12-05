@@ -1,3 +1,4 @@
+from datetime import UTC
 from unittest.mock import MagicMock, patch
 
 from django.test import TestCase
@@ -17,8 +18,12 @@ class SearchQueryApiTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(
             {
-                "id": str(self.query.pk), "term": "Detran-MG", "active": True,
-                "subject": str(self.query.subject_id), "provider": "serpapi", "lookback_days": 7,
+                "id": str(self.query.pk),
+                "term": "Detran-MG",
+                "active": True,
+                "subject": str(self.query.subject_id),
+                "provider": "serpapi",
+                "lookback_days": 7,
             },
             response.json(),
         )
@@ -110,7 +115,7 @@ class CollectionRunApiTests(TestCase):
         publish.assert_called_once()
 
     def test_reads_job_progress(self):
-        from datetime import datetime, timezone
+        from datetime import datetime
 
         from collection.models import CollectionJobEvent
         from collection.progress import record_event
@@ -118,14 +123,14 @@ class CollectionRunApiTests(TestCase):
         job = CollectionJob.objects.create(
             status=CollectionJob.Status.RUNNING,
             phase=CollectionJob.Phase.COLLECTING,
-            started_at=datetime(2026, 12, 4, 16, 0, tzinfo=timezone.utc),
+            started_at=datetime(2026, 12, 4, 16, 0, tzinfo=UTC),
         )
         record_event(
             job,
             CollectionJobEvent.Stage.COLLECT,
             "Detran-MG: buscando…",
             detail={"term": "Detran-MG"},
-            at=datetime(2026, 12, 4, 16, 0, 1, tzinfo=timezone.utc),
+            at=datetime(2026, 12, 4, 16, 0, 1, tzinfo=UTC),
         )
         response = self.client.get(f"/api/v1/collections/{job.id}/")
         self.assertEqual(response.status_code, 200)
@@ -138,9 +143,7 @@ class CollectionRunApiTests(TestCase):
         self.assertEqual(body["events"][0]["message"], "Detran-MG: buscando…")
 
     def test_missing_job_is_not_found(self):
-        response = self.client.get(
-            "/api/v1/collections/00000000-0000-4000-8000-000000000000/"
-        )
+        response = self.client.get("/api/v1/collections/00000000-0000-4000-8000-000000000000/")
         self.assertEqual(response.status_code, 404)
 
     def test_adds_titles_to_saved_summary_events_in_incremental_poll(self):

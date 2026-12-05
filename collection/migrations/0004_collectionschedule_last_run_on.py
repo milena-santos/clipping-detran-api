@@ -4,15 +4,14 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('collection', '0003_collectionschedule'),
+        ("collection", "0003_collectionschedule"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='collectionschedule',
-            name='last_run_on',
+            model_name="collectionschedule",
+            name="last_run_on",
             field=models.DateField(blank=True, null=True),
         ),
     ]

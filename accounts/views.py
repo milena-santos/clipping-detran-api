@@ -1,11 +1,17 @@
-from django.contrib.auth import authenticate
+from django.contrib.auth import authenticate, get_user_model
+from django.db import transaction
 from rest_framework import status
 from rest_framework.authtoken.models import Token
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from accounts.models import AuthenticationEvent
 from accounts.serializers import LoginSerializer
+
+
+def record_event(user, action):
+    AuthenticationEvent.objects.create(user=user, username=user.get_username(), action=action)
 
 
 class LoginView(APIView):
@@ -30,8 +36,11 @@ class LoginView(APIView):
                 {"detail": "Invalid credentials."},
                 status=status.HTTP_401_UNAUTHORIZED,
             )
-        Token.objects.filter(user=user).delete()
-        token = Token.objects.create(user=user)
+        with transaction.atomic():
+            user = get_user_model().objects.select_for_update().get(pk=user.pk)
+            Token.objects.filter(user=user).delete()
+            token = Token.objects.create(user=user)
+            record_event(user, AuthenticationEvent.Action.LOGIN)
         return Response({"token": token.key})
 
 
@@ -39,5 +48,8 @@ class LogoutView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
-        Token.objects.filter(user=request.user).delete()
+        with transaction.atomic():
+            deleted, _ = Token.objects.filter(user=request.user, key=request.auth.key).delete()
+            if deleted:
+                record_event(request.user, AuthenticationEvent.Action.LOGOUT)
         return Response(status=204)

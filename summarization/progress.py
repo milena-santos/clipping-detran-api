@@ -1,6 +1,5 @@
 from summarization.models import ArticleSummary, ArticleText
 
-
 READ_LABELS = {
     ArticleText.Status.EXTRACTED: "Text extracted",
     ArticleText.Status.PENDING: "Reading deferred to another run",

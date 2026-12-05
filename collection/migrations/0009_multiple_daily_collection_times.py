@@ -12,32 +12,33 @@ def copy_schedule(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('collection', '0008_search_subjects'),
+        ("collection", "0008_search_subjects"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='collectionjob',
-            name='scheduled_time',
+            model_name="collectionjob",
+            name="scheduled_time",
             field=models.CharField(blank=True, max_length=5, null=True),
         ),
         migrations.AddField(
-            model_name='collectionschedule',
-            name='run_times',
+            model_name="collectionschedule",
+            name="run_times",
             field=models.JSONField(blank=True, default=list),
         ),
         migrations.RunPython(copy_schedule),
-        migrations.RemoveField(model_name='collectionschedule', name='last_run_on'),
-        migrations.RemoveField(model_name='collectionschedule', name='run_at'),
+        migrations.RemoveField(model_name="collectionschedule", name="last_run_on"),
+        migrations.RemoveField(model_name="collectionschedule", name="run_at"),
         migrations.AlterField(
-            model_name='collectionjob',
-            name='scheduled_for',
+            model_name="collectionjob",
+            name="scheduled_for",
             field=models.DateField(blank=True, null=True),
         ),
         migrations.AddConstraint(
-            model_name='collectionjob',
-            constraint=models.UniqueConstraint(fields=('scheduled_for', 'scheduled_time'), name='unique_daily_collection_time'),
+            model_name="collectionjob",
+            constraint=models.UniqueConstraint(
+                fields=("scheduled_for", "scheduled_time"), name="unique_daily_collection_time"
+            ),
         ),
     ]

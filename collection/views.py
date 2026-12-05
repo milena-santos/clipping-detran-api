@@ -86,6 +86,3 @@ class CollectionScheduleView(APIView):
     def patch(self, request):
         schedule = CollectionSchedule.load()
         serializer = CollectionScheduleSerializer(schedule, data=request.data)
-        serializer.is_valid(raise_exception=True)
-        serializer.save()
-        return Response(serializer.data)

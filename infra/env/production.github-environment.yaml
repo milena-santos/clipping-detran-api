@@ -1,0 +1,9 @@
+name: production
+
+deploy:
+  vars:
+    DOKPLOY_SERVICE_KIND: compose
+  secrets:
+    - DOKPLOY_URL
+    - DOKPLOY_TOKEN
+    - DOKPLOY_SERVICE_ID

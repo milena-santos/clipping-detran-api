@@ -1,6 +1,6 @@
 import json
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from threading import Barrier
 from unittest.mock import patch
 from urllib.error import URLError
@@ -22,9 +22,9 @@ from tests.summarization.fixtures import (
     search_run,
 )
 
-EARLIER = datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc)
-LATER = datetime(2026, 12, 3, 12, 0, tzinfo=timezone.utc)
-NOW = datetime(2026, 12, 3, 18, 0, tzinfo=timezone.utc)
+EARLIER = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
+LATER = datetime(2026, 12, 3, 12, 0, tzinfo=UTC)
+NOW = datetime(2026, 12, 3, 18, 0, tzinfo=UTC)
 CANONICAL = "https://example.com/noticia"
 ALIAS = "https://example.com/amp"
 BODY = "The publisher announced the updated licensing schedule. " * 5
@@ -186,7 +186,9 @@ class CanonicalMergeTests(TestCase):
     def test_exhausted_duplicate_reservation_does_not_displace_pending_summary(self):
         keeper = article(CANONICAL, LATER)
         duplicate = article(ALIAS, EARLIER)
-        pending = ArticleSummary.objects.create(article=keeper, status=ArticleSummary.Status.PENDING)
+        pending = ArticleSummary.objects.create(
+            article=keeper, status=ArticleSummary.Status.PENDING
+        )
         ArticleSummary.objects.create(
             article=duplicate,
             status=ArticleSummary.Status.PROCESSING,
@@ -201,7 +203,9 @@ class CanonicalMergeTests(TestCase):
     def test_moves_an_inflight_summary_and_accepts_its_result_on_the_keeper(self, complete):
         keeper = article(CANONICAL, LATER)
         duplicate = article(ALIAS, EARLIER)
-        ArticleText.objects.create(article=duplicate, status=ArticleText.Status.EXTRACTED, body=BODY)
+        ArticleText.objects.create(
+            article=duplicate, status=ArticleText.Status.EXTRACTED, body=BODY
+        )
         ArticleSummary.objects.create(article=keeper, status=ArticleSummary.Status.PENDING)
 
         def answer(*args):
@@ -219,7 +223,9 @@ class CanonicalMergeTests(TestCase):
     def test_ignores_an_inflight_summary_if_the_keeper_already_has_a_valid_one(self, complete):
         keeper = article(CANONICAL, LATER)
         duplicate = article(ALIAS, EARLIER)
-        ArticleText.objects.create(article=duplicate, status=ArticleText.Status.EXTRACTED, body=BODY)
+        ArticleText.objects.create(
+            article=duplicate, status=ArticleText.Status.EXTRACTED, body=BODY
+        )
         ArticleSummary.objects.create(
             article=keeper, status=ArticleSummary.Status.COMPLETED, summary="Canonical summary."
         )

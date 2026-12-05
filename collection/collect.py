@@ -10,8 +10,10 @@ from providers import PROVIDERS, SearchError
 
 def collect_active(now, on=None, on_event=None, new_article_ids=None, subject_ids=None):
     runs = []
-    queries = SearchQuery.objects.filter(active=True).select_related("subject").order_by(
-        "subject__name", "term", "id"
+    queries = (
+        SearchQuery.objects.filter(active=True)
+        .select_related("subject")
+        .order_by("subject__name", "term", "id")
     )
     if subject_ids:
         queries = queries.filter(subject_id__in=subject_ids)

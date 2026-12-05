@@ -52,7 +52,9 @@ def publish_pending(job_id):
 
     reservation = CollectionJob.objects.filter(pk=job_id, next_dispatch_at=reserved_until)
     try:
-        result = run_collection_job.apply_async(args=(str(job_id),), retry=False, ignore_result=True)
+        result = run_collection_job.apply_async(
+            args=(str(job_id),), retry=False, ignore_result=True
+        )
     except OperationalError:
         reservation.filter(status=CollectionJob.Status.PENDING).update(
             next_dispatch_at=timezone.now() + RETRY_DELAY

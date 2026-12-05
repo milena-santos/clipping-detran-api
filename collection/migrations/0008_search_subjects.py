@@ -3,8 +3,14 @@ import uuid
 from django.db import migrations, models
 from django.db.models.functions import Lower
 
-
-DETRAN_TERMS = {"detran-mg", "detran mg", "detran de minas gerais", "detran minas gerais", "detran mineiro", "detran/mg"}
+DETRAN_TERMS = {
+    "detran-mg",
+    "detran mg",
+    "detran de minas gerais",
+    "detran minas gerais",
+    "detran mineiro",
+    "detran/mg",
+}
 
 
 def group_existing_queries(apps, schema_editor):
@@ -40,29 +46,45 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name="SearchSubject",
             fields=[
-                ("id", models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4, editable=False, primary_key=True, serialize=False
+                    ),
+                ),
                 ("name", models.CharField(max_length=120)),
                 ("context", models.CharField(blank=True, max_length=255)),
             ],
             options={
                 "db_table": "search_subjects",
-                "constraints": [models.UniqueConstraint(Lower("name"), name="search_subject_name_unique")],
+                "constraints": [
+                    models.UniqueConstraint(Lower("name"), name="search_subject_name_unique")
+                ],
             },
         ),
         migrations.AddField(
             model_name="searchquery",
             name="subject",
-            field=models.ForeignKey(null=True, on_delete=models.PROTECT, related_name="queries", to="collection.searchsubject"),
+            field=models.ForeignKey(
+                null=True,
+                on_delete=models.PROTECT,
+                related_name="queries",
+                to="collection.searchsubject",
+            ),
         ),
         migrations.RunPython(group_existing_queries, migrations.RunPython.noop),
         migrations.AlterField(
             model_name="searchquery",
             name="subject",
-            field=models.ForeignKey(on_delete=models.PROTECT, related_name="queries", to="collection.searchsubject"),
+            field=models.ForeignKey(
+                on_delete=models.PROTECT, related_name="queries", to="collection.searchsubject"
+            ),
         ),
         migrations.AddConstraint(
             model_name="searchquery",
-            constraint=models.UniqueConstraint(Lower("term"), "subject", name="search_subject_term_unique"),
+            constraint=models.UniqueConstraint(
+                Lower("term"), "subject", name="search_subject_term_unique"
+            ),
         ),
         migrations.AddField(
             model_name="collectionjob",

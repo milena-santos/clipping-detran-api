@@ -21,7 +21,6 @@ class PublicURLHandler(BaseHandler):
     def default_open(self, request):
         if request.type not in {"http", "https"}:
             raise BlockedDestination(PUBLIC_URL_REQUIRED)
-        return None
 
     def http_request(self, request):
         try:
@@ -30,12 +29,7 @@ class PublicURLHandler(BaseHandler):
         except ValueError:
             raise BlockedDestination(INVALID_ARTICLE_URL) from None
 
-        if (
-            not url.hostname
-            or url.username is not None
-            or url.password is not None
-            or port == 0
-        ):
+        if not url.hostname or url.username is not None or url.password is not None or port == 0:
             raise BlockedDestination(PUBLIC_URL_REQUIRED)
         return request
 

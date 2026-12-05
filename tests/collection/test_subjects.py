@@ -13,7 +13,10 @@ class SearchSubjectTests(TestCase):
     def setUp(self):
         self.client, _, _ = authenticated_client()
 
-    @patch("collection.suggestions.complete", return_value='{"terms": [" banana ", "BANANA", "bananas"]}')
+    @patch(
+        "collection.suggestions.complete",
+        return_value='{"terms": [" banana ", "BANANA", "bananas"]}',
+    )
     def test_suggestions_remain_unsaved_until_confirmation(self, complete):
         url = "/api/v1/search-subjects/"
         suggestion = self.client.post(f"{url}suggestions/", {"name": "Banana"}, format="json")
@@ -21,9 +24,7 @@ class SearchSubjectTests(TestCase):
         self.assertEqual(suggestion.json()["terms"], ["banana", "bananas"])
         self.assertFalse(SearchSubject.objects.filter(name="Banana").exists())
 
-        confirmed = self.client.post(
-            url, {"name": "Banana", "terms": ["bananas"]}, format="json"
-        )
+        confirmed = self.client.post(url, {"name": "Banana", "terms": ["bananas"]}, format="json")
         self.assertEqual(confirmed.status_code, 201)
         self.assertEqual(confirmed.json()["queries"][0]["term"], "bananas")
         self.assertEqual(len(confirmed.json()["queries"]), 1)
@@ -34,7 +35,9 @@ class SearchSubjectTests(TestCase):
         url = "/api/v1/search-subjects/"
         response = self.client.post(f"{url}suggestions/", {"name": "Bananinha"}, format="json")
         self.assertEqual(response.status_code, 503)
-        self.assertEqual(response.json()["detail"], "Search suggestions are temporarily unavailable.")
+        self.assertEqual(
+            response.json()["detail"], "Search suggestions are temporarily unavailable."
+        )
         manual = self.client.post(url, {"name": "Bananinha", "terms": ["bananinha"]}, format="json")
         self.assertEqual(manual.status_code, 201)
 

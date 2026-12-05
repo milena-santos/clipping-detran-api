@@ -52,7 +52,7 @@ A API escuta em `WEB_PORT` (default `8000`). O `web` roda `migrate` no start (`R
 
 Imagem local: `clipping-api:local`. Em deploy, apontar `CLIPPING_IMAGE` para a tag do registry (ex.: `ghcr.io/<org>/<repo>:staging`).
 
-O host (Hetzner, Azure, etc.) e o job de deploy automático ainda não estão neste repo: o artefato Docker e o CI de build já são portáveis.
+Para implantar staging ou produção, consulte [deployment.md](deployment.md).
 
 ## CI
 
@@ -61,7 +61,7 @@ GitHub Actions (`.github/workflows/ci.yml`):
 - **PR e push** em `main` / `staging`: roda `python manage.py test` com Postgres de serviço.
 - **Push** em `main` / `staging`: depois dos testes, builda e publica a imagem em `ghcr.io/<owner>/<repo>` (tags da branch, do SHA; `latest` só em `main`).
 
-Deploy automático para o servidor fica para quando o host existir (secrets SSH ou Azure + pull da imagem do GHCR).
+Depois do CI verde no push: `deploy.yml` escreve o `.env` a partir do Environment, copia `infra/compose.api.yml` por SSH e faz `docker compose pull && up`. Tags `v*` (ou `workflow_dispatch`) geram GitHub Release via `release.yml`.
 
 ### Saída de rede para leitura de matérias
 
@@ -95,7 +95,7 @@ python manage.py createsuperuser
 
 Informar username e senha (e-mail opcional). Quem opera recebe essas credenciais por fora do sistema.
 
-No Postman (collection e ambiente `[MARTE] Clipping Demo`):
+No Postman (collection e ambiente `[MARTE] Clipping Detran`):
 
 1. Preencher `username` e `password` no ambiente.
 2. Rodar `POST auth/login/`. A resposta traz `token`; o script da request grava em `{{token}}`.

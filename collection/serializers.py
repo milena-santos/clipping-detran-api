@@ -2,7 +2,12 @@ from django.db import IntegrityError, transaction
 from rest_framework import serializers
 
 from collection.models import (
-    MAX_DAILY_RUNS, CollectionJob, CollectionJobEvent, CollectionSchedule, SearchQuery, SearchSubject,
+    MAX_DAILY_RUNS,
+    CollectionJob,
+    CollectionJobEvent,
+    CollectionSchedule,
+    SearchQuery,
+    SearchSubject,
 )
 
 SCHEDULE_TIMEZONE = "America/Sao_Paulo"

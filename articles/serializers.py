@@ -1,4 +1,4 @@
-from datetime import timezone as datetime_timezone
+from datetime import UTC
 
 from rest_framework import serializers
 
@@ -20,7 +20,7 @@ class UtcDateTimeField(serializers.DateTimeField):
     def to_representation(self, value):
         if value is None:
             return None
-        value = value.astimezone(datetime_timezone.utc).replace(microsecond=0)
+        value = value.astimezone(UTC).replace(microsecond=0)
         return value.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 

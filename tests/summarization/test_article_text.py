@@ -22,6 +22,5 @@ class ArticleTextTests(TestCase):
             source_name="Veículo de exemplo",
         )
         ArticleText.objects.create(article=created, status=ArticleText.Status.PENDING)
-        with self.assertRaises(IntegrityError):
-            with transaction.atomic():
-                ArticleText.objects.create(article=created, status=ArticleText.Status.EXTRACTED)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            ArticleText.objects.create(article=created, status=ArticleText.Status.EXTRACTED)

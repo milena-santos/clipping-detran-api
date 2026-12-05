@@ -1,4 +1,4 @@
-from llm.base import LLM
+from llm.base import LLM as LLM
 from llm.errors import CompletionError
 from llm.groq import Groq
 

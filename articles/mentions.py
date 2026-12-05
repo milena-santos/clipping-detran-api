@@ -2,7 +2,6 @@ from django.db.models import Case, CharField, Exists, Func, OuterRef, Q, TextCho
 from django.db.models.functions import Concat, Lower, StrIndex, Trim
 
 from collection.models import SearchQuery, SearchResult
-
 from summarization.models import ArticleText
 
 
@@ -15,8 +14,12 @@ class MentionStatus(TextChoices):
 def phrase(expression):
     words = Trim(
         Func(
-            Lower(expression), Value(r"[^[:alnum:]]+"), Value(" "), Value("g"),
-            function="regexp_replace", output_field=CharField(),
+            Lower(expression),
+            Value(r"[^[:alnum:]]+"),
+            Value(" "),
+            Value("g"),
+            function="regexp_replace",
+            output_field=CharField(),
         )
     )
     return Concat(Value(" "), words, Value(" "))

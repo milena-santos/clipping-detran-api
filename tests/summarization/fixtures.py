@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from articles.models import Article
 from collection.models import SearchResult, SearchRun, SearchSubject
@@ -6,8 +6,8 @@ from summarization.models import ArticleText
 from tests.collection.fixtures import search_query
 
 DEFAULT_URL = "https://example.com/noticia"
-DEFAULT_DISCOVERED_AT = datetime(2026, 12, 3, 14, 0, tzinfo=timezone.utc)
-DEFAULT_EXECUTED_AT = datetime(2026, 12, 3, 18, 0, tzinfo=timezone.utc)
+DEFAULT_DISCOVERED_AT = datetime(2026, 12, 3, 14, 0, tzinfo=UTC)
+DEFAULT_EXECUTED_AT = datetime(2026, 12, 3, 18, 0, tzinfo=UTC)
 
 
 def article(
