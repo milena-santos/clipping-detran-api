@@ -42,7 +42,22 @@ As portas locais escutam em `127.0.0.1` da VPS por padrão. No Dokploy, aponte o
 
 ## Publicação e verificação
 
-O CI roda lint, auditoria de dependências e testes com cobertura mínima de 90%. Após um push aprovado, publica a imagem e o workflow Deploy solicita a atualização ao Dokploy. Push em `main` dispara o workflow Release (tag + GitHub Release com notes geradas). A branch `main` precisa conter os workflows de deploy para receber o evento `workflow_run`.
+Após o CI publicar a imagem de `staging`, ele abre ou reaproveita o PR de `staging` para `main`. O merge inicia o CI de produção. Quando ele publica a imagem de `main`, os workflows de Release e Deploy são disparados.
+
+Para habilitar a abertura automática do PR, configure o secret `PROMOTION_PR_TOKEN` com um token restrito ao repositório, leitura de conteúdo e escrita de pull requests. O workflow também aceita `GITHUB_TOKEN` quando o repositório permite que o GitHub Actions crie PRs.
+
+### Versão da release
+
+O arquivo `VERSION` guarda a versão do produto no formato `MAJOR.MINOR.PATCH`, sem prefixo. Em uma entrega conjunta, atualize o arquivo com o mesmo valor nos repositórios do back e do front antes da promoção para `main`. A primeira versão semântica usa `1.0.0`.
+
+- **PATCH**, como `1.0.1`, para correções compatíveis.
+- **MINOR**, como `1.1.0`, para funcionalidades compatíveis.
+- **MAJOR**, como `2.0.0`, para mudanças incompatíveis no contrato público.
+
+Depois que o CI de `main` publica a imagem, o workflow cria a tag `vMAJOR.MINOR.PATCH` e a GitHub Release com notas geradas, no commit validado pelo CI. Uma versão já vinculada a outro commit exige um incremento em `VERSION`. As tags da imagem `:main` e do SHA continuam servindo ao deploy e à identificação do build.
+
+
+O CI roda lint, auditoria de dependências e testes com cobertura mínima de 90%. Após um push aprovado, publica a imagem e o workflow Deploy solicita a atualização ao Dokploy. A branch `main` precisa conter os workflows de deploy para receber o evento `workflow_run`.
 
 Confira no Dokploy a conclusão do deploy, o estado dos seis serviços (`redis`, `postgres`, `web`, `worker`, `beat`, `backup`) e os logs de migração. A resposta da chamada de deploy confirma o disparo. Para validar a API pública, confira que `GET /api/v1/articles/` responde 401 sem token, que o front consegue entrar pela origem cadastrada e que uma busca de teste no staging sai da fila. Para checar o worker, execute `celery -A config inspect ping` no serviço `worker`. Os comandos de desenvolvimento local estão em [operations.md](operations.md).
 

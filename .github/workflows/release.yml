@@ -1,14 +1,10 @@
 name: Release
 
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: Tag to create and release (e.g. v0.1.0). Leave empty to auto-tag from the commit.
-        required: false
-        type: string
 
 permissions:
   contents: write
@@ -19,48 +15,47 @@ concurrency:
 
 jobs:
   release:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 0
 
-      - name: Resolve tag
-        id: tag
-        env:
-          INPUT_TAG: ${{ inputs.tag }}
-        run: |
-          set -euo pipefail
-          if [ -n "${INPUT_TAG:-}" ]; then
-            TAG="$INPUT_TAG"
-          else
-            SHORT="$(git rev-parse --short=7 HEAD)"
-            DAY="$(date -u +%Y.%m.%d)"
-            TAG="v${DAY}.${SHORT}"
-          fi
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "Resolved release tag: $TAG"
-
-      - name: Create tag and GitHub Release
+      - name: Publish version from VERSION
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ steps.tag.outputs.tag }}
         run: |
           set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git rev-parse "$TAG" >/dev/null 2>&1; then
-            echo "Tag $TAG already exists"
-          else
-            git tag -a "$TAG" -m "Release $TAG"
-            git push origin "$TAG"
+          VERSION="$(cat VERSION)"
+          if [[ ! "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error file=VERSION::Expected a version in MAJOR.MINOR.PATCH format."
+            exit 1
           fi
+
+          TAG="v$VERSION"
+          SHA="$(git rev-parse HEAD)"
+          if git show-ref --verify --quiet "refs/tags/$TAG"; then
+            TAG_SHA="$(git rev-parse "refs/tags/$TAG^{commit}")"
+            if [ "$TAG_SHA" != "$SHA" ]; then
+              echo "::error file=VERSION::$TAG belongs to another commit. Update VERSION before promoting to main."
+              exit 1
+            fi
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "$TAG" "$SHA" -m "Release $TAG"
+            git push origin "refs/tags/$TAG"
+          fi
+
           if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Release $TAG already exists"
+            echo "Release $TAG already exists."
           else
             gh release create "$TAG" \
               --title "$TAG" \
               --generate-notes \
-              --target "${{ github.sha }}" \
-              --verify-tag
+              --target "$SHA" \
+              --verify-tag \
+              --latest
           fi
