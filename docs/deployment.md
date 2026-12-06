@@ -46,15 +46,23 @@ Após o CI publicar a imagem de `staging`, ele abre ou reaproveita o PR de `stag
 
 Para habilitar a abertura automática do PR, configure o secret `PROMOTION_PR_TOKEN` com um token restrito ao repositório, leitura de conteúdo e escrita de pull requests. O workflow também aceita `GITHUB_TOKEN` quando o repositório permite que o GitHub Actions crie PRs.
 
-### Versão da release
+### Release versionada do Farol
 
-O arquivo `VERSION` guarda a versão do produto no formato `MAJOR.MINOR.PATCH`, sem prefixo. Em uma entrega conjunta, atualize o arquivo com o mesmo valor nos repositórios do back e do front antes da promoção para `main`. A primeira versão semântica usa `1.0.0`.
+O workflow **Product Release**, no repositório da API, publica uma única versão semântica para o back e o front. Ele espera um CI bem-sucedido para o commit atual da `main` de cada repositório. O CI de qualquer um dos dois pode disparar a conferência, e o workflow também roda a cada hora e pode ser reexecutado pelo GitHub Actions. Os deploys de staging e produção continuam acompanhando o CI de cada serviço.
 
-- **PATCH**, como `1.0.1`, para correções compatíveis.
-- **MINOR**, como `1.1.0`, para funcionalidades compatíveis.
-- **MAJOR**, como `2.0.0`, para mudanças incompatíveis no contrato público.
+A última release publicada nos dois repositórios é a base. O analisador do `semantic-release` lê os commits posteriores e usa a mudança de maior impacto.
 
-Depois que o CI de `main` publica a imagem, o workflow cria a tag `vMAJOR.MINOR.PATCH` e a GitHub Release com notas geradas, no commit validado pelo CI. Uma versão já vinculada a outro commit exige um incremento em `VERSION`. As tags da imagem `:main` e do SHA continuam servindo ao deploy e à identificação do build.
+| Mudança no histórico | Exemplo a partir de `v1.0.0` |
+| --- | --- |
+| `fix:` ou `perf:` | `v1.0.1` |
+| `feat:` | `v1.1.0` |
+| `BREAKING CHANGE:` | `v2.0.0` |
+
+Em merges por squash, use um título de commit que reflita o tipo da mudança. Se o analisador não encontrar mudanças que geram release, o workflow termina sem criar tag. Uma alteração só no back pode publicar a mesma nova versão nos dois repositórios, usando o SHA já validado do front.
+
+Antes de publicar, a API registra os dois SHAs em um rascunho da release. Se a publicação for interrompida, o workflow retoma o rascunho com a mesma versão e só conclui o que falta. A tag de um commit publicado permanece fixa.
+
+Configure `PRODUCT_RELEASE_TOKEN` como secret do repositório da API. Um token de escopo restrito aos dois repositórios precisa de **Contents: Read and write** e **Actions: Read**. Se cadastrar o mesmo secret no front, o CI do front avisa o coordenador assim que terminar. Com o secret apenas na API, a tarefa horária reconcilia a publicação. Para testar sem esperar o agendamento, use **Run workflow** em **Product Release** no repositório da API após os dois CIs passarem.
 
 
 O CI roda lint, auditoria de dependências e testes com cobertura mínima de 90%. Após um push aprovado, publica a imagem e o workflow Deploy solicita a atualização ao Dokploy. A branch `main` precisa conter os workflows de deploy para receber o evento `workflow_run`.

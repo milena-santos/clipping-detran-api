@@ -1,61 +1,46 @@
-name: Release
+name: Product Release
 
 on:
   workflow_run:
     workflows: [CI]
     types: [completed]
     branches: [main]
+  repository_dispatch:
+    types: [frontend-production-ci-passed]
+  workflow_dispatch:
+  schedule:
+    - cron: "34 * * * *"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: release-${{ github.repository }}
+  group: farol-product-release
   cancel-in-progress: false
 
 jobs:
   release:
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    if: >
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
-          fetch-depth: 0
-
-      - name: Publish version from VERSION
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test the release coordinator
+        run: python -m unittest discover -s .github/scripts
+      - name: Install the commit analyzer
         run: |
-          set -euo pipefail
-          VERSION="$(cat VERSION)"
-          if [[ ! "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-            echo "::error file=VERSION::Expected a version in MAJOR.MINOR.PATCH format."
-            exit 1
-          fi
-
-          TAG="v$VERSION"
-          SHA="$(git rev-parse HEAD)"
-          if git show-ref --verify --quiet "refs/tags/$TAG"; then
-            TAG_SHA="$(git rev-parse "refs/tags/$TAG^{commit}")"
-            if [ "$TAG_SHA" != "$SHA" ]; then
-              echo "::error file=VERSION::$TAG belongs to another commit. Update VERSION before promoting to main."
-              exit 1
-            fi
-          else
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git tag -a "$TAG" "$SHA" -m "Release $TAG"
-            git push origin "refs/tags/$TAG"
-          fi
-
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Release $TAG already exists."
-          else
-            gh release create "$TAG" \
-              --title "$TAG" \
-              --generate-notes \
-              --target "$SHA" \
-              --verify-tag \
-              --latest
-          fi
+          npm install --prefix "$RUNNER_TEMP/release-tools" --no-save --no-package-lock --ignore-scripts @semantic-release/commit-analyzer@13.0.1
+          echo "RELEASE_TOOLS_DIR=$RUNNER_TEMP/release-tools" >> "$GITHUB_ENV"
+      - name: Publish or resume the product release
+        env:
+          PRODUCT_RELEASE_TOKEN: ${{ secrets.PRODUCT_RELEASE_TOKEN }}
+          FRONTEND_REPOSITORY: ${{ github.repository_owner }}/clipping-detran-next
+        run: python .github/scripts/product_release.py
