@@ -193,6 +193,36 @@ class ArticleSummaryRunTests(TestCase):
         self.assertEqual(complete.call_count, 1)
         self.assertFalse(ArticleSummary.objects.filter(article=other).exists())
 
+    @patch("summarization.summarize.complete", return_value=json.dumps({"summary": SUMMARY}))
+    @patch("summarization.summarize.read_page")
+    def test_reports_a_source_read_failure_and_can_retry(self, read_page, complete):
+        from summarization.read import extracted as extracted_reading
+        from summarization.read import pending
+
+        created = article()
+        read_page.side_effect = [
+            pending("Connection timed out."),
+            pending("Connection timed out."),
+            pending("Connection timed out."),
+            extracted_reading("Text " * 500),
+        ]
+        url = f"/api/v1/articles/{created.id}/summary/"
+
+        failed = self.client.post(url)
+        self.assertEqual(failed.status_code, 200)
+        self.assertEqual(failed.json()["summary_status"], "pending")
+        self.assertEqual(
+            failed.json()["summary_error"], "Could not read the source page. Try again later."
+        )
+        complete.assert_not_called()
+        self.assertEqual(read_page.call_count, 2)
+
+        retried = self.client.post(url)
+        self.assertEqual(retried.json()["summary_status"], "completed")
+        self.assertIsNone(retried.json()["summary_error"])
+        self.assertEqual(read_page.call_count, 4)
+        complete.assert_called_once()
+
     def test_missing_article_is_not_found(self):
         response = self.client.post(
             "/api/v1/articles/00000000-0000-4000-8000-000000000000/summary/"
