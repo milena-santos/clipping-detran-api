@@ -97,9 +97,9 @@ def skipped(stack):
     return False
 
 
-def read_page(url, title):
+def read_page(url, title, *, timeout=30):
     try:
-        status, content_type, raw = fetch(url)
+        status, content_type, raw = fetch(url, timeout)
     except BlockedDestination as exc:
         return unavailable(str(exc))
     except ReadFailure as exc:
@@ -122,7 +122,7 @@ def read_page(url, title):
     return extracted(body, href)
 
 
-def fetch(url):
+def fetch(url, timeout):
     try:
         request = Request(
             url,
@@ -135,7 +135,7 @@ def fetch(url):
     except ValueError:
         raise BlockedDestination(INVALID_ARTICLE_URL) from None
     try:
-        with urlopen(request, timeout=30) as response:
+        with urlopen(request, timeout=timeout) as response:
             return response.status, header(response, "content-type"), response.read(1_000_000)
     except HTTPError as exc:
         return exc.code, header(exc, "content-type"), read_error_body(exc)
