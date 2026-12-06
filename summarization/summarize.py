@@ -19,6 +19,8 @@ PROVIDER = "groq"
 MAX_ATTEMPTS = ArticleSummary.MAX_ATTEMPTS
 PROCESSING_PERIOD = ArticleSummary.RESERVATION_PERIOD
 RATE_LIMIT_WAITS = 6
+MANUAL_READ_TIMEOUT = 8
+SOURCE_READ_ERROR = "Could not read the source page. Try again later."
 
 
 def summarize_one(article_id, now):
@@ -40,7 +42,10 @@ def text_ready(article, now):
 
 
 def read_one(article, now):
-    return store(article, read_page(article.url, article.title), now)
+    reading = read_page(article.url, article.title, timeout=MANUAL_READ_TIMEOUT)
+    if reading.status == ArticleText.Status.PENDING:
+        reading = read_page(article.url, article.title, timeout=MANUAL_READ_TIMEOUT)
+    return store(article, reading, now)
 
 
 def summarize_pending(now, on_event=None, article_ids=None):
@@ -130,6 +135,8 @@ def reserve_summary(text, manual):
             return summary, None
 
         if text.status == ArticleText.Status.PENDING:
+            summary.last_error = SOURCE_READ_ERROR
+            summary.save(update_fields=["last_error"])
             return summary, None
         if (
             text.status == ArticleText.Status.UNAVAILABLE
