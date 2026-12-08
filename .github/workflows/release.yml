@@ -26,21 +26,49 @@ jobs:
        github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     steps:
+      - name: Check GitHub App configuration
+        id: app-config
+        env:
+          RELEASE_APP_CLIENT_ID: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+        run: |
+          if [ -n "$RELEASE_APP_CLIENT_ID" ] && [ -n "$RELEASE_APP_PRIVATE_KEY" ]; then
+            echo 'configured=true' >> "$GITHUB_OUTPUT"
+          else
+            echo '::warning::Configure RELEASE_APP_CLIENT_ID and RELEASE_APP_PRIVATE_KEY to enable product releases.'
+          fi
+      - name: Generate release token
+        if: steps.app-config.outputs.configured == 'true'
+        id: release-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }},clipping-detran-next
+          permission-actions: read
+          permission-contents: write
       - uses: actions/checkout@v4
+        if: steps.release-token.outputs.token != ''
       - uses: actions/setup-python@v5
+        if: steps.release-token.outputs.token != ''
         with:
           python-version: "3.13"
       - uses: actions/setup-node@v4
+        if: steps.release-token.outputs.token != ''
         with:
           node-version: "22"
       - name: Test the release coordinator
+        if: steps.release-token.outputs.token != ''
         run: python -m unittest discover -s .github/scripts
       - name: Install the commit analyzer
+        if: steps.release-token.outputs.token != ''
         run: |
           npm install --prefix "$RUNNER_TEMP/release-tools" --no-save --no-package-lock --ignore-scripts @semantic-release/commit-analyzer@13.0.1
           echo "RELEASE_TOOLS_DIR=$RUNNER_TEMP/release-tools" >> "$GITHUB_ENV"
       - name: Publish or resume the product release
+        if: steps.release-token.outputs.token != ''
         env:
-          PRODUCT_RELEASE_TOKEN: ${{ secrets.PRODUCT_RELEASE_TOKEN }}
+          PRODUCT_RELEASE_TOKEN: ${{ steps.release-token.outputs.token }}
           FRONTEND_REPOSITORY: ${{ github.repository_owner }}/clipping-detran-next
         run: python .github/scripts/product_release.py

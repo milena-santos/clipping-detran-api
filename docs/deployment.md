@@ -62,7 +62,9 @@ Em merges por squash, use um título de commit que reflita o tipo da mudança. S
 
 Antes de publicar, a API registra os dois SHAs em um rascunho da release. Se a publicação for interrompida, o workflow retoma o rascunho com a mesma versão e só conclui o que falta. A tag de um commit publicado permanece fixa.
 
-Configure `PRODUCT_RELEASE_TOKEN` como secret do repositório da API. Um token de escopo restrito aos dois repositórios precisa de **Contents: Read and write** e **Actions: Read**. Se cadastrar o mesmo secret no front, o CI do front avisa o coordenador assim que terminar. Com o secret apenas na API, a tarefa horária reconcilia a publicação. Para testar sem esperar o agendamento, use **Run workflow** em **Product Release** no repositório da API após os dois CIs passarem.
+Crie um GitHub App privado, desative o webhook e instale o app apenas em `clipping-detran-api` e `clipping-detran-next`. Nas permissões de repositório, conceda **Contents: Read and write** para tags e releases e **Actions: Read** para consultar o CI.
+
+Na API, salve o Client ID como variável `RELEASE_APP_CLIENT_ID` e o arquivo PEM da chave privada como secret `RELEASE_APP_PRIVATE_KEY`. O workflow gera um token temporário a cada execução. Para a notificação imediata após o CI do front, cadastre a mesma variável e o mesmo secret no front. A tarefa horária cobre o caso em que só a API tem a configuração. Para testar sem esperar o agendamento, use **Run workflow** em **Product Release** no repositório da API após os dois CIs passarem.
 
 
 O CI roda lint, auditoria de dependências e testes com cobertura mínima de 90%. Após um push aprovado, publica a imagem e o workflow Deploy solicita a atualização ao Dokploy. A branch `main` precisa conter os workflows de deploy para receber o evento `workflow_run`.
